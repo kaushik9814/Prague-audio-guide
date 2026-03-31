@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Praha Easter — Audio Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--p:#f2e4c4;--pd:#e8d4a0;--ink:#2c1810;--w:#6b1a2a;--wl:#8b2535;--g:#c9a84c;--gl:#e8c96a;--mu:#8a7060;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'EB Garamond',Georgia,serif;background:var(--ink);}
+#welcome{position:fixed;inset:0;z-index:1000;background:var(--ink);overflow-y:auto;-webkit-overflow-scrolling:touch;}
+#welcome.hidden{display:none;}
+.wbg{position:sticky;top:0;height:0;overflow:visible;pointer-events:none;}
+.wbg-i{position:absolute;inset:0;height:100vh;background:radial-gradient(ellipse at 15% 85%,rgba(107,26,42,.4) 0%,transparent 55%),radial-gradient(ellipse at 85% 15%,rgba(201,168,76,.15) 0%,transparent 50%),linear-gradient(160deg,#1a0e08 0%,#2c1810 50%,#1f1208 100%);pointer-events:none;}
+.win{position:relative;z-index:1;padding:1.5rem 1rem 3rem;max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:1.1rem;}
+.hero{text-align:center;padding:2rem 1rem 1rem;border-bottom:1px solid rgba(201,168,76,.15);}
+.hero-tag{font-size:.65rem;letter-spacing:.35em;text-transform:uppercase;color:var(--g);opacity:.7;margin-bottom:.6rem;display:block;}
+.hero-title{font-family:'Playfair Display',serif;font-size:2.4rem;font-weight:700;color:var(--p);line-height:1.05;text-shadow:0 2px 20px rgba(107,26,42,.5);margin-bottom:.5rem;}
+.hero-sub{font-style:italic;color:var(--gl);font-size:.95rem;line-height:1.5;opacity:.85;}
+.trip-dates{display:inline-flex;align-items:center;gap:.6rem;margin-top:.8rem;background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.2);border-radius:20px;padding:.35rem .9rem;font-size:.72rem;letter-spacing:.1em;color:var(--g);}
+.badge{display:flex;align-items:center;gap:.8rem;background:rgba(201,168,76,.07);border:1px solid rgba(201,168,76,.25);border-radius:8px;padding:.85rem 1rem;}
+.badge-icon{font-size:1.7rem;flex-shrink:0;}
+.badge-title{font-family:'Playfair Display',serif;color:var(--p);font-size:.92rem;font-weight:700;}
+.badge-desc{color:var(--mu);font-size:.72rem;line-height:1.5;margin-top:2px;}
+.luggage-card{background:rgba(26,61,43,.4);border:1px solid rgba(74,140,92,.5);border-radius:8px;padding:.85rem 1rem;}
+.lc-title{font-family:'Playfair Display',serif;color:#7ab89a;font-size:.88rem;letter-spacing:.05em;margin-bottom:.45rem;display:flex;align-items:center;gap:.4rem;}
+.lc-body{color:#a0c8b0;font-size:.78rem;line-height:1.7;}
+.lc-body strong{color:#c0e0c8;}
+.lc-body li{list-style:none;padding-left:.8rem;position:relative;margin-bottom:.15rem;}
+.lc-body li::before{content:'→';position:absolute;left:0;color:#7ab89a;}
+.notice{background:rgba(107,26,42,.3);border:1px solid rgba(139,37,53,.5);border-radius:6px;padding:.85rem 1rem;}
+.notice-title{font-family:'Playfair Display',serif;color:var(--wl);font-size:.85rem;margin-bottom:.4rem;display:flex;align-items:center;gap:.4rem;}
+.notice-body{color:#c4a090;font-size:.78rem;line-height:1.7;}
+.notice-body li{list-style:none;padding-left:.8rem;position:relative;}
+.notice-body li::before{content:'→';position:absolute;left:0;color:var(--wl);}
+.sl{font-size:.62rem;letter-spacing:.3em;text-transform:uppercase;color:var(--g);opacity:.55;text-align:center;display:flex;align-items:center;gap:.7rem;}
+.sl::before,.sl::after{content:'';flex:1;height:1px;background:rgba(201,168,76,.2);}
+.dc{background:rgba(255,255,255,.03);border:1px solid rgba(201,168,76,.18);border-radius:8px;overflow:hidden;}
+.dh{display:flex;align-items:center;gap:.9rem;padding:.9rem 1rem;cursor:pointer;background:linear-gradient(90deg,rgba(201,168,76,.06) 0%,transparent 100%);transition:background .2s;}
+.dh:active{background:rgba(201,168,76,.1);}
+.db{width:42px;height:42px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Playfair Display',serif;flex-shrink:0;border:1px solid rgba(201,168,76,.3);}
+.db .dn{font-size:.55rem;letter-spacing:.1em;opacity:.7;}.db .dd{font-size:1.3rem;font-weight:700;line-height:1;}
+.di{flex:1;min-width:0;}.di .name{font-family:'Playfair Display',serif;color:var(--p);font-size:1rem;font-weight:700;}.di .meta{color:var(--mu);font-size:.72rem;margin-top:2px;}
+.dt{color:var(--g);opacity:.5;font-size:.8rem;transition:transform .3s;}
+.dc.open .dt{transform:rotate(180deg);}
+.dtours{border-top:1px solid rgba(201,168,76,.1);max-height:0;overflow:hidden;transition:max-height .35s ease;}
+.dc.open .dtours{max-height:500px;}
+.to{display:flex;align-items:center;gap:.85rem;padding:.8rem 1rem .8rem 1.2rem;cursor:pointer;border-bottom:1px solid rgba(201,168,76,.07);position:relative;overflow:hidden;transition:background .2s;}
+.to::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--g);opacity:0;transition:opacity .2s;}
+.to:active,.to:hover{background:rgba(107,26,42,.25);}
+.to:active::before,.to:hover::before{opacity:1;}
+.to:last-child{border-bottom:none;}
+.toi{font-size:1.4rem;width:36px;text-align:center;flex-shrink:0;}
+.toinf{flex:1;min-width:0;}
+.tot{font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g);opacity:.65;margin-bottom:2px;}
+.ton{font-family:'Playfair Display',serif;color:var(--p);font-size:.92rem;font-weight:700;}
+.tom{color:var(--mu);font-size:.7rem;margin-top:1px;}
+.toa{color:var(--g);opacity:.5;font-size:1.1rem;flex-shrink:0;}
+.fb{display:flex;align-items:center;gap:1rem;background:linear-gradient(135deg,rgba(107,26,42,.4) 0%,rgba(44,24,16,.6) 100%);border:1px solid rgba(139,37,53,.5);border-radius:8px;padding:1rem 1.1rem;cursor:pointer;transition:all .2s;}
+.fb:active{border-color:var(--g);}
+.fbi{font-size:1.8rem;width:46px;height:46px;border-radius:8px;background:rgba(107,26,42,.4);border:1px solid rgba(139,37,53,.4);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.fbt{font-family:'Playfair Display',serif;color:var(--p);font-size:1rem;font-weight:700;}
+.fbs{color:#c4a090;font-size:.75rem;margin-top:2px;line-height:1.4;}
+.wf{text-align:center;color:var(--mu);font-size:.72rem;line-height:1.7;font-style:italic;}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;}
+#app.hidden{display:none;}
+.ah{background:var(--ink);border-bottom:1px solid rgba(201,168,76,.25);padding:.55rem .9rem;display:flex;align-items:center;gap:.7rem;z-index:500;flex-shrink:0;}
+.bb{background:none;border:1px solid rgba(201,168,76,.3);color:var(--g);border-radius:4px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;flex-shrink:0;}
+.bb:active{background:rgba(201,168,76,.1);}
+.hi{flex:1;min-width:0;}
+.hid{font-size:.6rem;letter-spacing:.15em;text-transform:uppercase;color:var(--g);opacity:.65;}
+.hin{font-family:'Playfair Display',serif;color:var(--p);font-size:.88rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hip{color:var(--mu);font-size:.62rem;margin-top:1px;}
+.gps{display:flex;align-items:center;gap:.35rem;background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.2);border-radius:20px;padding:.28rem .65rem;}
+.gd{width:7px;height:7px;border-radius:50%;background:#555;transition:background .3s;}
+.gd.active{background:#5cb85c;animation:blink 2s ease-in-out infinite;}
+.gd.searching{background:var(--g);animation:blink .8s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.gl{color:var(--g);font-size:.62rem;letter-spacing:.07em;}
+#np{background:linear-gradient(90deg,rgba(107,26,42,.7) 0%,rgba(44,24,16,.9) 100%);border-bottom:1px solid rgba(201,168,76,.2);padding:.4rem .9rem;display:flex;align-items:center;gap:.7rem;flex-shrink:0;max-height:0;overflow:hidden;opacity:0;transition:max-height .3s ease,opacity .3s ease;}
+#np.vis{max-height:48px;opacity:1;}
+.npn{font-family:'Playfair Display',serif;color:var(--p);font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nps{color:var(--g);font-size:.62rem;letter-spacing:.06em;}
+.npw{display:flex;align-items:center;gap:2px;height:16px;flex-shrink:0;}
+.npb{width:3px;background:var(--g);border-radius:2px;animation:wave 1s ease-in-out infinite;}
+.npb:nth-child(2){animation-delay:.15s;}.npb:nth-child(3){animation-delay:.3s;}.npb:nth-child(4){animation-delay:.45s;}.npb:nth-child(5){animation-delay:.6s;}
+@keyframes wave{0%,100%{height:4px;opacity:.4}50%{height:14px;opacity:1}}
+.npw.paused .npb{animation-play-state:paused;}
+.ncb{background:none;border:1px solid rgba(201,168,76,.3);color:var(--g);border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.75rem;flex-shrink:0;}
+#map{flex:1;position:relative;min-height:0;}
+.mf{position:absolute;right:10px;z-index:400;background:#2c1810;border:1px solid rgba(201,168,76,.35);color:var(--g);width:40px;height:40px;border-radius:6px;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.4);}
+#lb{bottom:calc(44vh + 10px);}
+.vc{position:absolute;right:10px;bottom:calc(44vh + 58px);z-index:400;background:#2c1810;border:1px solid rgba(201,168,76,.35);border-radius:6px;padding:.4rem .6rem;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.4);}
+.vcn{color:var(--g);font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;}
+.vcl{color:var(--mu);font-size:.52rem;letter-spacing:.1em;display:block;text-transform:uppercase;}
+#sp{background:var(--ink);border-top:2px solid rgba(201,168,76,.3);flex-shrink:0;height:44vh;display:flex;flex-direction:column;transition:height .35s ease;}
+#sp.col{height:50px;}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:.55rem 1rem;cursor:pointer;border-bottom:1px solid rgba(201,168,76,.1);flex-shrink:0;}
+.pt{font-family:'Playfair Display',serif;color:var(--g);font-size:.8rem;letter-spacing:.06em;}
+.ptg{color:var(--g);opacity:.5;font-size:.75rem;transition:transform .3s;}
+#sp.col .ptg{transform:rotate(180deg);}
+.ss{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch;}
+.sr{display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;cursor:pointer;border-bottom:1px solid rgba(201,168,76,.06);transition:background .2s;position:relative;}
+.sr:active,.sr.active{background:rgba(107,26,42,.3);}
+.sr.visited .sn{border-color:#5cb85c;color:#5cb85c;background:rgba(92,184,92,.15);}
+.sr.nearby{background:rgba(201,168,76,.07);}
+.sr.nearby::after{content:'📍 Nearby';position:absolute;right:1rem;font-size:.6rem;color:var(--g);letter-spacing:.05em;}
+.sr.pnow{background:rgba(107,26,42,.4);}
+.sr.pnow::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--g);}
+.sn{width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(201,168,76,.4);display:flex;align-items:center;justify-content:center;color:var(--g);font-size:.65rem;font-family:'Playfair Display',serif;flex-shrink:0;}
+.sri{flex:1;min-width:0;}
+.srn{color:var(--p);font-size:.82rem;font-family:'Playfair Display',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.srs{color:var(--mu);font-size:.65rem;margin-top:1px;}
+#det{position:fixed;inset:0;z-index:800;display:flex;align-items:flex-end;background:rgba(10,5,2,.7);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .3s ease;}
+#det.open{opacity:1;pointer-events:all;}
+.ds{width:100%;max-height:90dvh;background:linear-gradient(180deg,#2c1810 0%,#1a0e08 100%);border-top:2px solid var(--g);border-radius:16px 16px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .35s cubic-bezier(.16,1,.3,1);overflow:hidden;}
+#det.open .ds{transform:translateY(0);}
+.dsh{padding:.9rem 1.1rem .7rem;border-bottom:1px solid rgba(201,168,76,.15);flex-shrink:0;position:relative;}
+.dsp{width:36px;height:4px;background:rgba(201,168,76,.3);border-radius:2px;margin:0 auto .7rem;}
+.dsn{font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--g);opacity:.65;margin-bottom:.2rem;}
+.dst{font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--p);line-height:1.15;margin-bottom:.15rem;}
+.dss{font-style:italic;color:var(--gl);font-size:.88rem;opacity:.8;}
+.dsc{position:absolute;top:.9rem;right:1.1rem;background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.25);color:var(--g);width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.9rem;}
+.dsc:active{background:rgba(201,168,76,.2);}
+.apc{margin:.9rem 1.1rem .3rem;background:linear-gradient(135deg,rgba(107,26,42,.5) 0%,rgba(44,24,16,.8) 100%);border:1px solid rgba(201,168,76,.3);border-radius:10px;overflow:hidden;flex-shrink:0;}
+.apct{display:flex;align-items:center;gap:.7rem;padding:.75rem 1rem;}
+.apbtn{width:52px;height:52px;border-radius:50%;flex-shrink:0;background:var(--w);border:2px solid var(--g);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.2rem;transition:all .25s;box-shadow:0 4px 16px rgba(107,26,42,.6);}
+.apbtn:active{transform:scale(.93);}
+.apbtn.playing{background:var(--wl);border-color:var(--gl);}
+.apbtn.playing .pli{display:none;}
+.apbtn.playing .pai{display:flex;}
+.pai{display:none;gap:3px;align-items:center;justify-content:center;}
+.pab{width:4px;height:16px;background:var(--p);border-radius:2px;}
+.api{flex:1;min-width:0;}
+.apl{font-size:.62rem;letter-spacing:.15em;text-transform:uppercase;color:var(--g);opacity:.7;margin-bottom:2px;}
+.aps{color:var(--p);font-size:.82rem;font-family:'Playfair Display',serif;}
+.app{color:var(--mu);font-size:.68rem;margin-top:2px;}
+.apw{display:flex;align-items:center;justify-content:center;gap:3px;padding:.5rem 1rem;height:36px;border-top:1px solid rgba(201,168,76,.1);}
+.wav{flex:1;max-width:6px;border-radius:3px;background:rgba(201,168,76,.25);transition:height .1s ease,background .1s ease;min-height:3px;}
+.wav.active{background:var(--g);}
+.wav.reading{background:var(--gl);animation:wplay .6s ease-in-out infinite;}
+@keyframes wplay{0%,100%{opacity:.5;transform:scaleY(.6)}50%{opacity:1;transform:scaleY(1)}}
+.apcs{display:flex;align-items:center;gap:.5rem;padding:.55rem 1rem;border-top:1px solid rgba(201,168,76,.08);}
+.spdbn{background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.2);color:var(--g);border-radius:20px;padding:.2rem .6rem;font-size:.68rem;letter-spacing:.05em;cursor:pointer;}
+.spdbn.active{background:rgba(201,168,76,.2);border-color:rgba(201,168,76,.5);}
+.stpbn{margin-left:auto;background:rgba(107,26,42,.3);border:1px solid rgba(139,37,53,.4);color:#c4a090;border-radius:20px;padding:.2rem .75rem;font-size:.68rem;letter-spacing:.05em;cursor:pointer;}
+.aprf{height:3px;background:rgba(201,168,76,.15);margin:0 1rem .7rem;}
+.aprff{height:100%;background:var(--g);border-radius:2px;transition:width .4s ease;width:0%;}
+.db2{overflow-y:auto;flex:1;padding:.5rem 1.1rem 2rem;-webkit-overflow-scrolling:touch;}
+.df{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.9rem;}
+.dfa{background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.2);border-radius:20px;padding:.22rem .65rem;font-size:.68rem;color:var(--g);letter-spacing:.04em;}
+.nrl{font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--g);opacity:.5;margin-bottom:.5rem;}
+.nrc{border-left:2px solid rgba(201,168,76,.25);padding-left:.9rem;margin-bottom:1rem;}
+.ns{color:var(--pd);font-size:.95rem;line-height:1.85;font-style:italic;display:inline;border-radius:3px;transition:background .25s,color .25s;padding:0 2px;}
+.ns.reading{background:rgba(201,168,76,.18);color:var(--p);font-style:italic;}
+.ns.done{opacity:.55;}
+.dtip{background:rgba(107,26,42,.2);border:1px solid rgba(107,26,42,.4);border-radius:6px;padding:.75rem .9rem;margin-bottom:.9rem;}
+.dtih{font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--wl);margin-bottom:.4rem;}
+.dtit{display:flex;gap:.45rem;align-items:flex-start;color:#c4a090;font-size:.8rem;line-height:1.5;margin-top:.28rem;}
+.dtit::before{content:'→';color:var(--wl);flex-shrink:0;}
+.dfood{background:rgba(44,24,16,.6);border:1px solid rgba(201,168,76,.15);border-radius:6px;padding:.75rem .9rem;margin-bottom:.9rem;}
+.dfh{font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--g);opacity:.7;margin-bottom:.5rem;}
+.dfi{display:flex;flex-direction:column;margin-bottom:.5rem;padding-bottom:.5rem;border-bottom:1px solid rgba(201,168,76,.08);}
+.dfi:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none;}
+.dfin{color:var(--p);font-size:.82rem;font-family:'Playfair Display',serif;}
+.dfid{color:var(--mu);font-size:.72rem;line-height:1.4;margin-top:1px;}
+.dfip{color:var(--g);font-size:.7rem;margin-top:2px;}
+.dact{display:flex;gap:.6rem;margin-top:.3rem;}
+.dbn{flex:1;padding:.7rem;border-radius:4px;cursor:pointer;font-family:'EB Garamond',serif;font-size:.82rem;letter-spacing:.07em;border:1.5px solid;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:.35rem;}
+.bp{background:var(--w);border-color:var(--wl);color:var(--p);}.bp:active{background:var(--wl);}
+.bs{background:transparent;border-color:rgba(201,168,76,.3);color:var(--g);}.bs:active{background:rgba(201,168,76,.1);}
+#fg{position:fixed;inset:0;z-index:900;display:flex;align-items:flex-end;background:rgba(10,5,2,.75);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .3s;}
+#fg.open{opacity:1;pointer-events:all;}
+.fgs{width:100%;max-height:92dvh;background:linear-gradient(180deg,#2c1810 0%,#1a0e08 100%);border-top:2px solid var(--g);border-radius:16px 16px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .35s cubic-bezier(.16,1,.3,1);overflow:hidden;}
+#fg.open .fgs{transform:translateY(0);}
+.fgh{padding:.9rem 1.1rem .7rem;border-bottom:1px solid rgba(201,168,76,.15);flex-shrink:0;position:relative;}
+.fgp{width:36px;height:4px;background:rgba(201,168,76,.3);border-radius:2px;margin:0 auto .7rem;}
+.fgt{font-family:'Playfair Display',serif;font-size:1.5rem;color:var(--p);}
+.fgst{font-style:italic;color:var(--gl);font-size:.85rem;opacity:.8;margin-top:.1rem;}
+.fgcl{position:absolute;top:.9rem;right:1.1rem;background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.25);color:var(--g);width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.9rem;}
+.fgcl:active{background:rgba(201,168,76,.2);}
+.fgtabs{display:flex;overflow-x:auto;border-bottom:1px solid rgba(201,168,76,.15);flex-shrink:0;scrollbar-width:none;}
+.fgtabs::-webkit-scrollbar{display:none;}
+.fgtab{padding:.55rem .85rem;cursor:pointer;white-space:nowrap;font-size:.72rem;letter-spacing:.08em;color:var(--mu);border-bottom:2px solid transparent;transition:all .2s;flex-shrink:0;}
+.fgtab.active{color:var(--g);border-bottom-color:var(--g);}
+.fgb{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch;}
+.fgsec{display:none;padding:.9rem 1.1rem 2rem;}
+.fgsec.active{display:block;}
+.fgch{font-family:'Playfair Display',serif;color:var(--p);font-size:1rem;margin-bottom:.9rem;}
+.fgcard{background:rgba(201,168,76,.05);border:1px solid rgba(201,168,76,.15);border-radius:6px;padding:.85rem 1rem;margin-bottom:.75rem;}
+.fgct{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;margin-bottom:.3rem;}
+.fgcn{font-family:'Playfair Display',serif;color:var(--p);font-size:.95rem;font-weight:700;}
+.fgcp{font-size:.68rem;background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.2);color:var(--g);border-radius:12px;padding:.15rem .55rem;white-space:nowrap;flex-shrink:0;}
+.fgca{color:var(--mu);font-size:.72rem;margin-bottom:.35rem;}
+.fgcd{color:var(--pd);font-size:.8rem;line-height:1.55;}
+.fgctag{display:inline-block;margin-top:.4rem;font-size:.62rem;background:rgba(107,26,42,.3);border:1px solid rgba(139,37,53,.35);color:#c4a090;border-radius:12px;padding:.1rem .5rem;}
+.fgdish{display:flex;align-items:flex-start;gap:.7rem;padding:.65rem 0;border-bottom:1px solid rgba(201,168,76,.08);}
+.fgdish:last-child{border-bottom:none;}
+.fgdi{font-size:1.3rem;flex-shrink:0;width:30px;text-align:center;margin-top:.1rem;}
+.fgdn{color:var(--p);font-family:'Playfair Display',serif;font-size:.88rem;}
+.fgdd{color:var(--mu);font-size:.74rem;line-height:1.4;margin-top:2px;}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-12px);z-index:1100;background:var(--w);border:1px solid var(--g);border-radius:30px;padding:.55rem 1.1rem;color:var(--p);font-size:.78rem;opacity:0;pointer-events:none;transition:all .3s ease;white-space:nowrap;max-width:calc(100vw - 2rem);text-align:center;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.ump{width:18px;height:18px;border-radius:50%;background:rgba(92,184,92,.4);border:2px solid #5cb85c;animation:up 2s ease-in-out infinite;}
+@keyframes up{0%,100%{box-shadow:0 0 0 0 rgba(92,184,92,.6)}50%{box-shadow:0 0 0 10px rgba(92,184,92,0)}}
+.sm{width:28px;height:28px;border-radius:50%;background:var(--w);border:2px solid var(--g);display:flex;align-items:center;justify-content:center;color:var(--pd);font-size:.65rem;font-family:'Playfair Display',serif;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.5);cursor:pointer;}
+.sm.visited{background:rgba(44,24,16,.8);border-color:#5cb85c;color:#5cb85c;}
+.sm.nearby{background:var(--wl);border-color:var(--gl);animation:mp 1.5s ease-in-out infinite;}
+.sm.playing{border-color:var(--gl);box-shadow:0 0 12px rgba(201,168,76,.7);}
+@keyframes mp{0%,100%{transform:scale(1.1)}50%{transform:scale(1.22)}}
+.leaflet-popup-content-wrapper{background:#2c1810!important;border:1px solid rgba(201,168,76,.4)!important;border-radius:6px!important;color:var(--p)!important;font-family:'EB Garamond',serif!important;box-shadow:none!important;}
+.leaflet-popup-tip{background:#2c1810!important;}
+.leaflet-popup-content{margin:.55rem .8rem!important;font-size:.82rem!important;}
+.leaflet-control-zoom a{background:#2c1810!important;color:var(--g)!important;border-color:rgba(201,168,76,.3)!important;}
+.leaflet-control-attribution{display:none;}
+@media(min-width:600px){.win{padding:2rem 1.5rem 3rem;}.ds,.fgs{max-width:520px;margin:0 auto;}}
+</style>
+</head>
+<body>
+<div id="welcome">
+  <div class="wbg"><div class="wbg-i"></div></div>
+  <div class="win">
+    <div class="hero">
+      <span class="hero-tag">3 April – 5 April 2026 · Easter Weekend</span>
+      <h1 class="hero-title">Praha<br><em style="font-weight:400">for Two</em></h1>
+      <p class="hero-sub">Your personal GPS audio guide — as if a local historian was walking beside you.</p>
+      <div class="trip-dates">📍 Dolní Chabry → Praha Centre · ~40 min commute</div>
+    </div>
+    <div class="badge">
+      <div class="badge-icon">🎧</div>
+      <div>
+        <div class="badge-title">Full Local Guide Audio — Every Stop</div>
+        <div class="badge-desc">Comprehensive history, construction stories, legends, survival through wars — sentence by sentence with highlights. Tap play and just walk.</div>
+      </div>
+    </div>
+    <div class="luggage-card">
+      <div class="lc-title">🧳 Luggage Plan — Easter Sunday (Apr 5)</div>
+      <div class="lc-body">
+        <strong>Best option: Take bags in the morning. Store at Florenc.</strong>
+        <ul style="margin-top:.5rem;">
+          <li>Morning: Dolní Chabry → Praha Florenc station (your FlixBus stop)</li>
+          <li>Store bags at Florenc left-luggage lockers (~60–100 CZK/bag, open 5 AM–midnight)</li>
+          <li>Explore all Sunday completely hands-free</li>
+          <li>Return to Florenc at ~5:15 PM, collect bags, board 6 PM FlixBus</li>
+          <li><strong>Zero detour on departure</strong> — Florenc is where you leave from anyway</li>
+        </ul>
+        <div style="margin-top:.5rem;color:#7ab89a;">✓ Don't go back to the room — that's 80 minutes of your last day lost.</div>
+      </div>
+    </div>
+    <div class="notice">
+      <div class="notice-title">🐣 Easter Weekend Notes</div>
+      <div class="notice-body">
+        <ul>
+          <li><strong>Apr 3 — Good Friday:</strong> Tourist sites mostly open. Churches atmospheric with services.</li>
+          <li><strong>Apr 4 — Holy Saturday:</strong> Easter Market in full swing. Best day for Náplavka Farmers Market (morning).</li>
+          <li><strong>Apr 5 — Easter Sunday:</strong> Most museums open. Store bags at Florenc. Depart 6 PM.</li>
+          <li>🌸 April in Prague: 10–16°C, possible light rain. Light jacket essential.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="sl">Choose a Tour</div>
+    <div class="dc" id="dc1">
+      <div class="dh" onclick="tgDay('dc1')">
+        <div class="db" style="background:rgba(58,31,94,.4);border-color:rgba(106,74,156,.4);"><span class="dn" style="color:#9a7bc8">APR</span><span class="dd" style="color:#b89de8">3</span></div>
+        <div class="di"><div class="name">Good Friday Arrival</div><div class="meta">Settle in · Old Town · Easter Market · Charles Bridge at dusk</div></div>
+        <span class="dt">▲</span>
+      </div>
+      <div class="dtours" id="dt1">
+        <div class="to" onclick="startTour('day1')">
+          <div class="toi">🏙️</div>
+          <div class="toinf">
+            <div class="tot">~2 PM – 7 PM · 5 stops · ~3 km</div>
+            <div class="ton">First Magic — Old Town</div>
+            <div class="tom">Municipal House · Easter Market · Astronomical Clock (full history) · Ungelt · Charles Bridge (complete guide)</div>
+          </div><span class="toa">›</span>
+        </div>
+      </div>
+    </div>
+    <div class="dc" id="dc2">
+      <div class="dh" onclick="tgDay('dc2')">
+        <div class="db" style="background:rgba(26,61,43,.4);border-color:rgba(74,140,92,.4);"><span class="dn" style="color:#7ab89a">APR</span><span class="dd" style="color:#a0d4b4">4</span></div>
+        <div class="di"><div class="name">Holy Saturday — Full Day</div><div class="meta">Náplavka · Vyšehrad · Prague Castle (world's largest) · Strahov</div></div>
+        <span class="dt">▲</span>
+      </div>
+      <div class="dtours" id="dt2">
+        <div class="to" onclick="startTour('day2a')">
+          <div class="toi">🌅</div>
+          <div class="toinf">
+            <div class="tot">~9 AM – 1 PM · 5 stops · ~4 km</div>
+            <div class="ton">Riverside & Vyšehrad</div>
+            <div class="tom">Saturday Farmers Market · Dancing House · Vyšehrad fortress (mythology & history) · Czech National Cemetery</div>
+          </div><span class="toa">›</span>
+        </div>
+        <div class="to" onclick="startTour('day2b')">
+          <div class="toi">🏰</div>
+          <div class="toinf">
+            <div class="tot">~1:30 PM – 6:30 PM · 6 stops · ~3 km</div>
+            <div class="ton">Prague Castle & Hradčany</div>
+            <div class="tom">Nový Svět · Loreta · Prague Castle overview · St. Vitus Cathedral · Old Royal Palace · Golden Lane · Strahov</div>
+          </div><span class="toa">›</span>
+        </div>
+      </div>
+    </div>
+    <div class="dc" id="dc3">
+      <div class="dh" onclick="tgDay('dc3')">
+        <div class="db" style="background:rgba(61,32,16,.4);border-color:rgba(139,37,53,.4);"><span class="dn" style="color:#c4906a">APR</span><span class="dd" style="color:#e8b090">5</span></div>
+        <div class="di"><div class="name">Easter Sunday — Farewell Day</div><div class="meta">Store bags at Florenc · Malá Strana · Petřín · Jewish Quarter · Depart 6 PM</div></div>
+        <span class="dt">▲</span>
+      </div>
+      <div class="dtours" id="dt3">
+        <div class="to" onclick="startTour('day3a')">
+          <div class="toi">🌿</div>
+          <div class="toinf">
+            <div class="tot">~9 AM – 1 PM · 5 stops · ~3 km</div>
+            <div class="ton">Malá Strana, Kampa & Petřín</div>
+            <div class="tom">St. Nicholas Church · Vrtba Garden · Kampa Island · Petřín Tower · Letná Beer Garden</div>
+          </div><span class="toa">›</span>
+        </div>
+        <div class="to" onclick="startTour('day3b')">
+          <div class="toi">✡️</div>
+          <div class="toinf">
+            <div class="tot">~1:30 PM – 5 PM · 5 stops · ~1.5 km</div>
+            <div class="ton">Jewish Quarter & Prague Farewell</div>
+            <div class="tom">Old Jewish Cemetery · Old-New Synagogue · Spanish Synagogue · Rudolfinum · Final Old Town Square goodbye</div>
+          </div><span class="toa">›</span>
+        </div>
+      </div>
+    </div>
+    <div class="fb" onclick="openFG()">
+      <div class="fbi">🍽️</div>
+      <div style="flex:1"><div class="fbt">Food & Drink Guide</div><div class="fbs">Budget bites · Czech classics · Romantic dinners · Must-try dishes · Easter markets</div></div>
+      <span style="color:var(--wl);font-size:1.2rem;">›</span>
+    </div>
+    <p class="wf">🎧 Comprehensive audio narration — full local guide · 📍 GPS proximity alerts<br>Works in Chrome & Safari · Entirely free · No internet needed after first load</p>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="ah">
+    <button class="bb" onclick="goHome()">←</button>
+    <div class="hi">
+      <div class="hid" id="hDay">—</div>
+      <div class="hin" id="hName">—</div>
+      <div class="hip" id="hProg">—</div>
+    </div>
+    <div class="gps">
+      <div class="gd searching" id="gpsDot"></div>
+      <span class="gl" id="gpsLbl">GPS</span>
+    </div>
+  </div>
+  <div id="np">
+    <div style="font-size:1rem;flex-shrink:0;">🎧</div>
+    <div style="flex:1;min-width:0;">
+      <div class="npn" id="npName">—</div>
+      <div class="nps" id="npSt">Playing</div>
+    </div>
+    <div class="npw" id="npW"><div class="npb"></div><div class="npb"></div><div class="npb"></div><div class="npb"></div><div class="npb"></div></div>
+    <button class="ncb" onclick="togglePP()" id="npPP">⏸</button>
+    <button class="ncb" onclick="stopAudio()">⏹</button>
+  </div>
+  <div id="map">
+    <button class="mf" id="lb" onclick="centerUser()">🎯</button>
+    <div class="vc"><div class="vcn" id="vcN">0</div><span class="vcl">visited</span></div>
+  </div>
+  <div id="sp">
+    <div class="ph" onclick="tgPanel()">
+      <div class="pt" id="panTtl">Stops</div>
+      <span class="ptg" id="panTog">▲</span>
+    </div>
+    <div class="ss" id="stopScr"></div>
+  </div>
+</div>
+
+<div id="det">
+  <div class="ds">
+    <div class="dsh">
+      <div class="dsp"></div>
+      <div class="dsn" id="dNum"></div>
+      <h2 class="dst" id="dTitle"></h2>
+      <div class="dss" id="dSub"></div>
+      <button class="dsc" onclick="closeDet()">✕</button>
+    </div>
+    <div class="apc">
+      <div class="apct">
+        <button class="apbtn" id="apBtn" onclick="togglePP()">
+          <span class="pli">▶</span>
+          <span class="pai"><div class="pab"></div><div class="pab"></div></span>
+        </button>
+        <div class="api">
+          <div class="apl">🎧 Audio Narration — Local Guide</div>
+          <div class="aps" id="apSt">Tap ▶ to listen</div>
+          <div class="app" id="apPr"></div>
+        </div>
+      </div>
+      <div class="aprf"><div class="aprff" id="apFill"></div></div>
+      <div class="apw" id="apWv"></div>
+      <div class="apcs">
+        <button class="spdbn active" onclick="setSpd(0.82,this)">Slow</button>
+        <button class="spdbn" onclick="setSpd(1.0,this)">1×</button>
+        <button class="spdbn" onclick="setSpd(1.2,this)">Fast</button>
+        <button class="stpbn" onclick="stopAudio()">■ Stop</button>
+      </div>
+    </div>
+    <div class="db2">
+      <div class="df" id="dFacts"></div>
+      <div class="nrl">📖 Full Guide — <span id="nProg"></span></div>
+      <div class="nrc" id="dNarr"></div>
+      <div class="dtip" id="dTips"></div>
+      <div class="dfood" id="dFood" style="display:none"></div>
+      <div class="dact">
+        <button class="dbn bs" onclick="navStop(-1)">← Prev</button>
+        <button class="dbn bp" id="markBtn" onclick="markV()">✓ Mark Visited</button>
+        <button class="dbn bs" onclick="navStop(1)">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="fg">
+  <div class="fgs">
+    <div class="fgh">
+      <div class="fgp"></div>
+      <div class="fgt">Food & Drink Guide</div>
+      <div class="fgst">Prague Easter Weekend — Where to eat, drink & be merry</div>
+      <button class="fgcl" onclick="closeFG()">✕</button>
+    </div>
+    <div class="fgtabs">
+      <div class="fgtab active" onclick="fgTab(0)">🌅 Breakfast</div>
+      <div class="fgtab" onclick="fgTab(1)">💰 Budget</div>
+      <div class="fgtab" onclick="fgTab(2)">🍺 Czech</div>
+      <div class="fgtab" onclick="fgTab(3)">❤️ Romantic</div>
+      <div class="fgtab" onclick="fgTab(4)">🥨 Must Eat</div>
+      <div class="fgtab" onclick="fgTab(5)">🐣 Easter</div>
+    </div>
+    <div class="fgb">
+      <div class="fgsec active" id="fgs0"><div class="fgch">☕ Morning Starts</div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Café Savoy</div><div class="fgcp">~350–500 CZK pp</div></div><div class="fgca">📍 Vítězná 5, Malá Strana</div><div class="fgcd">One of Prague's most beautiful cafés — Art Nouveau interior, vaulted ceilings, exceptional pastries. The Savoy breakfast plate is legendary. Book ahead or arrive before 9 AM.</div><span class="fgctag">✨ Splurge-worthy</span></div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Café Imperial</div><div class="fgcp">~300–450 CZK pp</div></div><div class="fgca">📍 Na Poříčí 15, New Town</div><div class="fgcd">Jaw-dropping ceramic mosaic interior from 1914. Feels like a royal dining room. Eggs Benedict, fresh pastries, excellent coffee.</div><span class="fgctag">🏛 Art Nouveau masterpiece</span></div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Eska Bakery</div><div class="fgcp">~150–250 CZK pp</div></div><div class="fgca">📍 Pernerova 49, Karlín</div><div class="fgcd">Incredible sourdough bread and pastries. Get coffee and a pastry at the counter — best bread in Prague.</div><span class="fgctag">🍞 Best bread in Prague</span></div>
+      </div>
+      <div class="fgsec" id="fgs1"><div class="fgch">💰 Cheap & Genuinely Good</div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Nase Maso</div><div class="fgcp">~100–200 CZK</div></div><div class="fgca">📍 Dlouhá 39, Old Town</div><div class="fgcd">Standing-room butcher-deli. Best beef tartare in the city. Order raw beef on toast with egg yolk. Don't be scared — it's extraordinary.</div><span class="fgctag">🥩 Local cult favourite</span><span class="fgctag">🕐 Closed Sunday</span></div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">U Zlatého Tygra</div><div class="fgcp">~200–280 CZK</div></div><div class="fgca">📍 Husova 17, Old Town</div><div class="fgcd">Václav Havel's favourite pub — unchanged for decades. Smoky, loud, full of regulars. The Pilsner Urquell here is why Czech beer has a reputation.</div><span class="fgctag">🍺 Pilsner institution</span></div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Lokál (Dlouhá branch)</div><div class="fgcp">~250–380 CZK</div></div><div class="fgca">📍 Dlouhá 33, Old Town</div><div class="fgcd">Tank Pilsner Urquell, perfectly executed svíčková. Cheaper than a restaurant, better than most. Book ahead — always packed.</div><span class="fgctag">⭐ Best svíčková in town</span></div>
+      </div>
+      <div class="fgsec" id="fgs2"><div class="fgch">🍺 Czech Restaurant Classics</div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Eska Restaurant</div><div class="fgcp">~500–750 CZK pp</div></div><div class="fgca">📍 Pernerova 49, Karlín</div><div class="fgcd">The restaurant that reinvented Czech cuisine. Farm-to-table, beautiful plating, fermented and foraged ingredients. One of the city's finest.</div><span class="fgctag">🌿 Modern Czech</span><span class="fgctag">🏆 Best value fine dining</span></div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Café Louvre</div><div class="fgcp">~300–500 CZK pp</div></div><div class="fgca">📍 Národní 22, New Town</div><div class="fgcd">Since 1902. Kafka and Einstein both ate here. Beautiful first-floor café with high ceilings. The billiard room in the back is a Prague institution.</div><span class="fgctag">🎱 Historic since 1902</span></div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">U Fleků Brewery</div><div class="fgcp">~300–450 CZK pp</div></div><div class="fgca">📍 Křemencova 11, New Town</div><div class="fgcd">Brewing their own dark lager since 1499. Touristy but worth it. The dark beer is unique and delicious, the courtyard enormous and atmospheric.</div><span class="fgctag">🍺 Brewing since 1499</span></div>
+      </div>
+      <div class="fgsec" id="fgs3"><div class="fgch">❤️ Special Evenings</div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Mlýnec</div><div class="fgcp">~700–1000 CZK pp</div></div><div class="fgca">📍 Novotného lávka 9 (by Charles Bridge)</div><div class="fgcd">Terrace right on the Vltava with unobstructed views of Charles Bridge lit up at night. Arrive as the sun sets. One of the most romantic tables in Prague.</div><span class="fgctag">🌉 Charles Bridge views</span><span class="fgctag">📅 Book ahead!</span></div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">La Degustation Bohême</div><div class="fgcp">~2500–3500 CZK pp</div></div><div class="fgca">📍 Haštalská 18, Josefov</div><div class="fgcd">Michelin-starred 11-course tasting menu built on Czech historical recipes from 18th and 19th century Bohemian cookbooks. A 3-hour journey through forgotten flavours.</div><span class="fgctag">⭐ Michelin starred</span><span class="fgctag">🎖 Once-in-a-trip</span></div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Café de Paris</div><div class="fgcp">~450–700 CZK pp</div></div><div class="fgca">📍 Maltézské náměstí 4, Malá Strana</div><div class="fgcd">French bistro on one of Malá Strana's most romantic squares. The entrecôte with their secret sauce is a religious experience. Small, intimate, candlelit.</div><span class="fgctag">🕯 Most intimate dining</span></div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Hemingway Bar</div><div class="fgcp">~400–600 CZK cocktails</div></div><div class="fgca">📍 Karolíny Světlé 26, Old Town</div><div class="fgcd">Art Deco cocktail bar — the best cocktail programme in the city. Their Hemingway Daiquiri is definitive. Come late or book. An extraordinary evening closer.</div><span class="fgctag">🍸 Best cocktail bar in Czechia</span></div>
+      </div>
+      <div class="fgsec" id="fgs4"><div class="fgch">🥨 Dishes You Must Try</div>
+        <div class="fgdish"><div class="fgdi">🥩</div><div><div class="fgdn">Svíčková na smetaně</div><div class="fgdd">The Czech national dish. Slow-braised beef sirloin in a creamy root vegetable sauce with bread dumplings, cranberry jam, and whipped cream. Rich and utterly unlike anything else. Try at Lokál.</div></div></div>
+        <div class="fgdish"><div class="fgdi">🦆</div><div><div class="fgdn">Roast Duck / Pork Knee</div><div class="fgdd">Crispy roast duck with red cabbage and dumplings, or a gleaming roast pork knee the size of a small child. Best at U Fleků or any classic Czech pub.</div></div></div>
+        <div class="fgdish"><div class="fgdi">🍺</div><div><div class="fgdn">Pilsner Urquell — properly poured</div><div class="fgdd">The original pilsner, brewed in Plzeň since 1842. Order it "mlíko" (just foam) alongside a normal pour to understand the Czech ritual of beer. Bernard dark lager is also extraordinary.</div></div></div>
+        <div class="fgdish"><div class="fgdi">🥚</div><div><div class="fgdn">Beef Tartare (Tatarák)</div><div class="fgdd">Raw minced beef with garlic, onion, egg yolk, and toasted bread. Mix the condiments yourself as the waiter instructs. Astonishingly good. Don't be scared.</div></div></div>
+        <div class="fgdish"><div class="fgdi">🧁</div><div><div class="fgdn">Trdelník at the Easter Market</div><div class="fgdd">Dough wrapped on a spit, grilled over coals, rolled in cinnamon sugar. Touristy? Yes. Delicious when fresh and hot? Undeniably. Get one from Old Town Square.</div></div></div>
+        <div class="fgdish"><div class="fgdi">🍷</div><div><div class="fgdn">Svařák — Czech Mulled Wine</div><div class="fgdd">Served at Easter market stalls in mugs you can keep. Warm your hands and spirits. Pairs beautifully with a trdelník on a cool April evening.</div></div></div>
+      </div>
+      <div class="fgsec" id="fgs5"><div class="fgch">🐣 Easter Weekend Specifics</div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Old Town Square Easter Market</div><div class="fgcp">Free entry</div></div><div class="fgca">📍 Staroměstské náměstí</div><div class="fgcd">Painted eggs, honey, grilled meats, trdelník, svařák. Magical at dusk when market lights come on. Best visited Friday evening or Saturday afternoon.</div><span class="fgctag">🕐 ~10 AM – 8 PM daily</span></div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Náplavka Farmers Market</div><div class="fgcp">Free entry</div></div><div class="fgca">📍 Rašínovo nábřeží (riverside)</div><div class="fgcd">Every Saturday morning — perfect for April 4. Artisan bread, Czech cheeses, coffee. Opens 8 AM, best before 11 AM when bread sells out.</div><span class="fgctag">📅 Saturday April 4 · 8 AM–2 PM</span></div>
+        <div class="fgcard"><div class="fgct"><div class="fgcn">Letná Beer Garden</div><div class="fgcp">~50–90 CZK/beer</div></div><div class="fgca">📍 Letná Park, above the river</div><div class="fgcd">Opens in April. Cheap draft beer at picnic tables with the best panoramic view of the city. The most pleasant way to spend a Sunday afternoon in Prague.</div><span class="fgctag">🌞 Opens April · Best city views</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// COMPREHENSIVE TOUR DATA — LOCAL GUIDE NARRATIONS
+// ═══════════════════════════════════════════════════
+const TOURS = {
+
+'day1':{
+  id:'day1',dayLabel:'Day 1 · Good Friday · Afternoon',name:'First Magic — Old Town',
+  center:[50.0872,14.4240],zoom:15,
+  stops:[
+    {id:1,name:'Municipal House & Náměstí Republiky',subtitle:'Art Nouveau Grandeur — Gateway to Prague',
+     lat:50.0879,lng:14.4318,
+     facts:['🗓 Built 1905–1911','⏱ ~20 min','🏛 Most complete Art Nouveau building in Europe'],
+     narration:`Welcome to Prague — a city of a hundred spires, a thousand years of history, and stories dense enough to fill a library. You are standing at Náměstí Republiky, Republic Square, and the first thing to understand is that this square marks exactly where the medieval city ended and the new city began. The black Gothic tower to your right — the Powder Tower — was one of the original thirteen city gates of Prague, built in 1475, and it marks the boundary of the Old Town that Charles IV enclosed in the fourteenth century.
+
+But look left at the building that commands this square. The Municipal House, Obecní Dům in Czech, is the most complete Art Nouveau building in Central Europe, and it was built between 1905 and 1911 on a site of enormous historical significance. Before it stood here, this was the location of the Royal Court — the residence of the Bohemian kings from 1383, after King Wenceslas IV left the castle, until the court moved back to Hradčany in the sixteenth century. The site was empty for three centuries before the city of Prague decided to build the grandest possible public building it could conceive.
+
+The Municipal House was a collaborative project involving almost every significant Czech artist of the era. The mosaic above the main entrance — Homage to Prague — is by Karel Špillar, and shows a female figure representing Prague surrounded by scenes of Bohemian history. The ceramic decorations, the bronze fittings, the wrought iron canopies, the painted ceilings inside — all of it was designed and executed by Czech craftsmen in a conscious assertion of national cultural identity at a time when Bohemia was still part of the Austro-Hungarian Empire.
+
+Inside the building, which you can enter freely at least into the foyer, is the Smetana Hall — the largest concert hall in Prague, seating 1,200 people, designed by the architect Osvald Polívka. The entire hall is decorated with allegories of Bohemian life: the ceiling painting, the mosaics, the sculptures of musicians flanking the stage. The Czech Philharmonic Orchestra still performs here. Bedřich Smetana, after whom the hall is named, composed the symphonic poem cycle Má vlast — My Homeland — including the famous movement Vltava, which traces the river from its mountain spring to the sea. Smetana was deaf when he composed it, having lost his hearing completely in 1874.
+
+The building's significance goes beyond art. On the 28th of October 1918, Czechoslovakia declared its independence from the Austro-Hungarian Empire from the steps of this building. The declaration was read aloud here, in Czech, for the first time. The Republic was born on these steps. When you look at the Municipal House, you are not just looking at architecture — you are looking at the moment a nation decided it existed.
+
+The Powder Tower beside it is free to admire from the outside and can be climbed for a fee of approximately 120 Czech crowns. It was originally used to store gunpowder — hence the name — and its Gothic facade is decorated with royal symbols and figures of Bohemian kings. Look at the tower before you move on, and notice how the medieval city literally reaches its edge right here, and the Art Nouveau century begins on the same corner.`,
+     tips:['The Municipal House café inside is beautiful for your first Prague coffee, even without a tour','Peek into the foyer — the mosaic work is extraordinary and it is free to see','The Powder Tower is worth climbing (120 CZK) for views over the Old Town rooftops'],
+     food:[{name:'Café Imperial',desc:'5 min walk — ceramic mosaic Art Nouveau café for your first Prague lunch',price:'~350 CZK pp'}]},
+
+    {id:2,name:'Old Town Square',subtitle:'Staroměstské náměstí — The Centre of Czech History',
+     lat:50.0875,lng:14.4213,
+     facts:['🗓 Market square since 1091','⏱ ~40 min','🐣 Easter Market in full swing!'],
+     narration:`You have arrived at Old Town Square — Staroměstské náměstí — and the scale of it may surprise you. It is larger than it looks in photographs. This space has been the commercial and civic heart of Prague since 1091, when it was first documented as a market. For nine hundred years, everything that mattered in Bohemia was either announced here, debated here, celebrated here, or mourned here.
+
+Stand at the centre for a moment and rotate slowly. To the north, you have the Church of Saint Nicholas — not to be confused with the larger Saint Nicholas in Malá Strana, which you will visit on Sunday. The Old Town Saint Nicholas was built by the great Baroque architect Kilian Ignaz Dientzenhofer between 1732 and 1737. During the Second World War, Nazi troops used the church as a headquarters and then as a stable. It is now used for concerts. To the northeast, behind the row of houses and Gothic arcades, you can see the twin spires of the Týn Church — one of the most theatrical skylines in Central Europe. Notice that one spire is slightly wider than the other: they are traditionally called Adam and Eve, the male slightly wider, the female slightly more slender, though historians debate whether this was intentional. The church is the burial place of Tycho Brahe, the Danish astronomer with the famous bronze prosthetic nose who served as court astronomer to Emperor Rudolf II.
+
+At the square's centre stands the monument to Jan Hus, unveiled in 1915 — exactly five hundred years after Hus was burned at the stake at the Council of Constance. Jan Hus was a Czech theologian and reformer, the rector of Charles University here in Prague, who in the early fifteenth century argued that the Church had become corrupt, that the Bible should be available in the vernacular language rather than only in Latin, and that the clergy had no right to accumulate material wealth. These were revolutionary ideas, one hundred years before Martin Luther. He was summoned to Constance, promised safe passage, tried for heresy, and burned alive on the 6th of July 1415. His last words, according to accounts, were: You may roast this goose — Hus means goose in Czech — but a hundred years hence a swan will arise whom you will be unable to silence. He was referring, presumably, to the Reformation that would come. His followers, called Hussites, fought a series of wars against the Catholic crusaders for the next twenty years and were never fully defeated. The inscription on his monument reads: Truth Prevails.
+
+The square you are standing in has witnessed the execution of twenty-seven Bohemian nobles in 1621, after the Battle of White Mountain — the crushing Catholic victory in the Thirty Years War. Their heads were displayed on the Charles Bridge for ten years. It has witnessed the German occupation in 1939, when Nazi flags hung from every building. It witnessed the Soviet tanks in 1968. And it witnessed the Velvet Revolution in 1989, when hundreds of thousands of Praguers gathered here and the communist government collapsed without a shot being fired.
+
+Today, for Easter weekend, the square is transformed into a market — stalls selling painted eggs, hand-embroidered textiles, honey mead, trdelník on their grills, and the steaming mugs of svařák. Buy a mulled wine. It is exactly what this square has been doing for nine hundred years: feeding and warming people who come here from all over the world.`,
+     tips:['The Easter Market runs approximately 10 AM to 8 PM — best at dusk when the lights come on','The Kinský Palace on the north side: Kafka\'s father had his shop here, Franz grew up above it','Try to be here at the top of the hour for the Astronomical Clock show — just a short walk away'],
+     food:[{name:'Old Town Easter Market stalls',desc:'Trdelník, svařák, grilled sausages, honey — all right here',price:'~100–200 CZK for snacks and drinks'}]},
+
+    {id:3,name:'The Astronomical Clock (Orloj)',subtitle:'Medieval Marvel — 1410 to the Present Day',
+     lat:50.0870,lng:14.4207,
+     facts:['🗓 Installed 1410','⏱ ~30 min','🕐 Hourly show 9 AM–9 PM','🏆 Third-oldest functioning astronomical clock in the world'],
+     narration:`You are standing before one of the greatest mechanical achievements of the medieval world. The Prague Astronomical Clock — the Orloj in Czech — was installed in the southern wall of the Old Town Hall in 1410, making it the third-oldest astronomical clock in the world, and crucially, the only medieval astronomical clock that has never entirely stopped functioning. Before you explain or analyse anything, simply look at the full assembly in front of you, and appreciate that a craftsman in 1410, with no computers, no precision manufacturing tools, and nothing more sophisticated than hand tools and mathematical tables, built a machine complex enough that it is still running six hundred and sixteen years later.
+
+The clock was created by two men working together. The clockmaker was Mikuláš of Kadaň, a skilled craftsman whose other works have not survived. The astronomical calculations and the intellectual framework of the clock were provided by Jan Šindel — a Czech mathematician, astronomer, and physician who was a professor at Charles University here in Prague. Together they built not just a clock, but a complete mechanical model of the medieval understanding of the universe.
+
+Let us explain what you are seeing, because most visitors look at the clock without understanding it, which is like visiting the Sistine Chapel in the dark.
+
+The large circular dial in front of you — the main astronomical dial — is divided into three concentric registers. The outermost ring, in black, shows the old Czech system of time, called Bohemian time or Old Czech time, which counted hours beginning at sunset. The next ring shows Roman numerals for standard hours. In the centre, the golden hand with the sun represents the position of the sun in the sky. As it moves around the dial, it tracks whether the sun is above the horizon — shown in the blue zone — or below it in the red zone of twilight or the black zone of night. The phases of the moon are tracked by a smaller sphere, half gold and half black, that rotates to show you exactly what the moon looks like in the sky right now. And around the edge of the astronomical dial you can read the position of the sun in the zodiac — so this clock tells you not just what time it is, but where in the cosmos you are standing.
+
+Below the astronomical dial is a calendar dial, added later in the mid-fourteenth century. This shows the days of the year, the months illustrated with scenes of Czech peasant life and labour — sowing in spring, harvesting in summer, slaughtering in autumn, and resting by the fire in winter — alongside the signs of the zodiac. This calendar dial was replaced with a more elaborate painted version in 1866 by the Czech painter Josef Mánes; the original is in the City Museum.
+
+Flanking the astronomical dial are four allegorical figures that move every hour. On the left of the clock, you have Vanity — a figure holding a mirror and admiring herself, representing the sin of pride. On the right stands the Turk or the Pagan, representing the external threat to Christendom. Immediately flanking the clock face are the two most important figures: on the left, the Miser with his bag of gold, representing avarice; and on the right, Death — a skeleton who holds an hourglass in one hand and a bell rope in the other.
+
+Every hour on the hour, from nine in the morning to nine in the evening, Death rings his bell. The windows above the clock face open, and the twelve Apostles rotate past the openings, each nodding to the crowd below. The golden cockerel mounted above the windows crows, and the hour is struck. The whole performance takes approximately forty-five seconds. It has been running, with interruptions, for six centuries.
+
+In 1490, the clock was extensively rebuilt and improved by a clockmaker known only as Master Hanuš. It was after this renovation that the most famous legend of the clock emerged. The city councillors of Prague, so the story goes, were so impressed by Hanuš's work — and so determined that no other city should have a comparable clock — that they had him blinded after the completion of the renovation. Hanuš, according to the legend, was then led to the clock by his apprentice, reached inside the mechanism, and stopped it. The clock did not work for nearly a century thereafter. Whether this story is true — no contemporary documents confirm it — cannot be verified. But it has been told for five hundred years, and it says something accurate about Prague: it is a city where art is taken seriously enough to be dangerous.
+
+The clock survived the Thirty Years War, the 18th-century wars, the Napoleonic period, and the First World War without serious damage. But in the final days of the Second World War, in early May 1945, as Soviet forces closed in on the city, German SS units deliberately set fire to the Old Town Hall in a last act of destruction. The fire severely damaged the clock — the wooden Apostle figures were destroyed, and the mechanism was badly damaged. Czech craftsmen, working between 1948 and 1955, restored the clock painstakingly from historical records and surviving photographs. The Apostle figures you see today are reconstructions from that restoration, carved to closely match the originals. The underlying mechanism, however, includes original medieval components that have been turning continuously since 1410.
+
+Stay for the hourly chime if you can. Watch from the edge of the square, not directly below — you will see the full sequence, including the rooster's crow. And look at the faces of the crowd around you: every age, every nationality, all looking up together at something built before Columbus sailed to America.`,
+     tips:['Best viewing position is about 20 metres back from the clock — you see the full facade and all moving figures','The noon performance is the most crowded — if you are here at noon, arrive 10 minutes early','Climb the Old Town Hall tower adjacent to the clock (~250 CZK) for the best rooftop view of the square'],
+     food:[]},
+
+    {id:4,name:'Ungelt Courtyard (Týn Courtyard)',subtitle:'The Hidden Merchant Quarter — Prague\'s Best Secret',
+     lat:50.0877,lng:14.4228,
+     facts:['🗓 Medieval customs post — 11th century onwards','⏱ ~20 min','🔍 Known to almost no tourists'],
+     narration:`Walk around the north side of the Old Town Square and enter the arcade on Stupartská street. You are about to enter the Ungelt — the Týn Courtyard — which is one of the best-preserved and least-visited medieval commercial spaces in Central Europe. Most visitors to Prague walk right past the entrance without knowing it exists.
+
+The name Ungelt comes from a medieval German word meaning customs duty — and that is exactly what this courtyard was. From at least the eleventh century, and possibly earlier, foreign merchants arriving in Prague were required to bring their goods into this enclosed courtyard, declare them to royal officials, pay the appropriate customs duties, and receive permission to trade in the city. The courtyard was a controlled point of entry for international commerce, and it served this function for several centuries. Merchants from Venice, from the Hanseatic League, from the Byzantine Empire, from Persia, all passed through this gate.
+
+The buildings surrounding the courtyard are Renaissance in style, dating from the sixteenth and seventeenth centuries, built over earlier medieval structures. Look at the variety of the facades — some decorated with sgraffito, some with carved window frames, some plain rendered stone. Each building had a different owner, a different merchant family, a different origin. This was the international district of medieval Prague.
+
+In the 1390s, Tycho Brahe — the extraordinary Danish astronomer — lived briefly in one of the houses in this courtyard, before moving to the castle when Emperor Rudolf II made him his court astronomer. Brahe had lost his nose in a duel at the University of Rostock in 1566 — a dispute over a mathematical formula, which tells you something about the intensity of sixteenth-century academic life. He wore a prosthetic nose made of an alloy of gold, silver, and copper, held in place by paste. He kept, at various points in his career, a pet elk — which he fed beer — and a dwarf named Jepp who sat under his table during meals. Brahe is buried in the Týn Church, whose towers you can see from the courtyard: look up at the Gothic spires and you are looking at his tombstone.
+
+The courtyard today is quiet, cobbled, and largely free of tourists. Duck into it whenever you need to escape the crowds of the main square. Several excellent cafés and restaurants have opened in the restored buildings. It is a place of genuine medieval atmosphere, which is increasingly rare in any European city.`,
+     tips:['Enter through the arcade on Stupartská or Malá Štupartská streets','The entrance to Týn Church is also through this courtyard — open Tue–Sat 10 AM–1 PM and 3–5 PM','Look up at the Týn Church towers from inside the courtyard — you are standing where Tycho Brahe lived'],
+     food:[{name:'Restaurant Ungelt',desc:'Good Czech food in a beautiful Renaissance setting within the courtyard itself',price:'~400–600 CZK pp'}]},
+
+    {id:5,name:'Charles Bridge at Dusk',subtitle:'Karlův Most — Six Centuries of Crossing the Vltava',
+     lat:50.0865,lng:14.4111,
+     facts:['🗓 Construction 1357–1402','⏱ ~40 min','🌅 Most beautiful at golden hour','🗿 30 Baroque statues, 1683–1714'],
+     narration:`Before you enter the bridge itself, stand here on the Old Town bank and look at the eastern bridge tower directly in front of you. This tower — called the Old Town Bridge Tower — was designed by Peter Parler, the same architect who designed the bridge and who was simultaneously building Saint Vitus Cathedral up on the castle hill. Parler was a German architect from Schwäbisch Gmünd who arrived in Prague at the age of twenty-three, summoned by Charles IV, and spent the rest of his career transforming the city. The bridge tower is considered one of the finest Gothic towers in Europe. Look at the decoration on its eastern face, towards you: statues of Charles IV and his son Wenceslas IV flank the central arch, and above them is a sculpture of Saint Vitus, patron of Bohemia, to whom the cathedral is dedicated. The tower was built not just to defend the bridge but to celebrate it — this was the processional entrance to the Old Town, the gate through which medieval visitors arrived after crossing the Vltava.
+
+The bridge you are about to walk across replaced an earlier structure: the Judith Bridge, named for the wife of King Vladislaus II, built in 1172 — one of the first stone bridges in Central Europe. The Judith Bridge stood for 170 years until the catastrophic flood of 1342 destroyed most of it. The piers and towers survived, but the bridge deck was gone. Prague — a city built on both banks of the Vltava — was cut in half.
+
+Charles IV commissioned the replacement immediately. He chose his court architect Peter Parler, and the cornerstone was laid at exactly 5 hours and 31 minutes on the morning of the 9th of July 1357. Write that date as numbers: one, three, five, seven, nine, seven, five, three, one. A perfect palindrome. Whether Charles IV or his court astrologers chose this moment deliberately for its numerological properties, or whether the palindrome was noticed and celebrated afterwards, is genuinely uncertain. But the date has been remembered for six and a half centuries, which suggests it was chosen with care.
+
+The bridge was built from Elbe sandstone quarried near Kutná Hora, a town about 70 kilometres east of here. There is a documented legend — and the documentation makes this one more credible — that egg yolks were added to the mortar to strengthen it. Orders were sent to villages across Bohemia to contribute eggs to the construction. In the town of Velvary, the villagers apparently misunderstood the instruction and sent hard-boiled eggs, which arrived completely useless. The bridge was substantially completed around 1402, approximately 45 years after the laying of the foundation stone.
+
+The bridge is 516 metres long, 10 metres wide, supported by 16 sandstone arches. It was wide enough for two carts to pass each other, because this was a working bridge: for most of its history, market stalls occupied the bridge's sides, and it was as much a commercial space as a crossing. The bridge had no statues for its first three centuries — it was simply a working stone bridge. The 30 Baroque statues you see today were added between 1683 and 1714 by the Catholic Church, which was engaged in an aggressive campaign to recatholicise Bohemia after the devastation of the Thirty Years War. The statues were conceived as a kind of outdoor gallery of piety — reminders to every Protestant crossing the bridge that the city belonged to Rome. They were created by two great Bohemian Baroque sculptors: Matyáš Bernard Braun and Ferdinand Maximilian Brokoff. The originals have been moved to the National Museum for protection; what you see are accurate stone and bronze copies, but the drama of the originals is preserved in them.
+
+The most famous statue is on the right side of the bridge as you walk towards the castle, approximately a third of the way across. It is the statue of Saint John of Nepomuk, identifiable by the golden halo of five stars above his head. John of Nepomuk was the confessor to Queen Sophia, wife of King Wenceslas IV. In 1393, the king — suspicious, violent, unpredictable — demanded that John reveal the contents of the queen's confession. John refused. The secrecy of confession is absolute in Catholic doctrine, and John held to it. Wenceslas had him tortured. When John still would not break the seal of confession, the king had him bound and thrown from this bridge into the Vltava below. John drowned. According to the legend, five golden stars appeared on the surface of the water where he sank. He was canonized in 1729, becoming the patron saint of confession, of bridges, and of Bohemia. His statue was the first of the thirty to be installed on the bridge, in 1683, and it set the template for all the others. The bronze relief plaque at the base of the statue, showing the moment of his being thrown from the bridge, has been touched by so many millions of hands over three centuries that it gleams like polished gold against the dark stone. Touch it together with your right hand, make a wish, and say nothing while you do it. The tradition says that whoever touches the plaque will return to Prague.
+
+Walk the full length of the bridge slowly. Do not rush. On your left, the Vltava flows north; you can see the river upstream towards the forested hills of Bohemia. On your right, it flows downstream, curving past the Old Town embankment. The swans on the water have been here since the eighteenth century. Above you on the left, the castle complex fills the skyline with its towers, the cathedral visible above everything else. At the far western end of the bridge, the Lesser Town Bridge Tower — actually two towers of different ages, one Gothic and one Romanesque — marks the entrance to Malá Strana. Go as far as you wish, then return. At dusk, as the lights of the city come on and the towers are illuminated, this bridge becomes one of the most beautiful places in Europe. There is nothing else quite like it.`,
+     tips:['Golden hour (6–7 PM in April) gives the best light and moderate crowds — still busy but not impossibly so','Each of the 30 statues tells a different story — download a guide or look up "Charles Bridge statues" to identify them','Turn back at the Lesser Town towers and look east: the Old Town skyline framed by the bridge tower is the classic Prague photograph'],
+     food:[{name:'Mlýnec Restaurant',desc:'Riverside terrace right by the bridge — the most romantic dinner in Prague with Charles Bridge views',price:'~700–1000 CZK pp'},{name:'Kavárna Slavia',desc:'Historic café on the embankment — Havel\'s regular — for a pre-dinner wine or coffee',price:'~150–250 CZK'}]}
+  ]
+},
+
+'day2a':{
+  id:'day2a',dayLabel:'Day 2 · Holy Saturday · Morning',name:'Riverside & Vyšehrad',
+  center:[50.0756,14.4133],zoom:14,
+  stops:[
+    {id:1,name:'Náplavka Saturday Farmers Market',subtitle:'Where Praguers Actually Shop on Saturday Mornings',
+     lat:50.0762,lng:14.4110,
+     facts:['📅 Saturdays only · 8 AM–2 PM','⏱ ~45 min','🧀 Artisan producers — not a tourist market'],
+     narration:`It is Saturday morning, and you are about to experience one of the genuine pleasures of Prague life. The Náplavka — which simply means embankment — is the stone riverside quay that runs along the west bank of the Vltava from the Palacký Bridge southward. Every Saturday morning, it fills with market stalls from small Czech farms, artisan bakeries, cheesemakers, charcuterie producers, coffee roasters, and honey farmers from across Bohemia and Moravia.
+
+This is not a tourist market. There are no stalls selling souvenir magnets or miniature Astronomical Clocks. This is where Prague residents do their weekly shopping — families with children, couples with canvas bags, grandmothers examining vegetables with professional seriousness. The atmosphere is that of a living city going about its Saturday morning, which is exactly what it is.
+
+The bread stalls are worth finding first. Czech sourdough bread — chléb — is some of the best in Central Europe, dark and dense, with a thick crust and a slightly sour interior. Several small bakeries bring their week's production here, and the loaves are sold from the back of vans or wooden stalls. Buy a piece and eat it as you walk — you do not need anything on it. The cheesemakers offer varieties you will not find in supermarkets: aged sheep's milk cheese from the Bohemian highlands, fresh goat cheese rolled in herbs, and the famous olomoucké syrečky — a very strongly fermented Czech cheese with a smell that will test your commitment, but a flavour that rewards it. Ask for a small piece to taste before committing.
+
+The coffee trucks scattered along the embankment serve exceptionally good espresso — significantly better than most cafés in the tourist centre, and significantly cheaper. Find one and stand with it at the embankment railing, looking out over the river. The castle is visible upstream on its hill, the bridges are quiet in the morning light, and the city is at its most domestic and uncomplicated. This is how Prague feels when it is not performing for visitors.
+
+The market runs until approximately two in the afternoon, but the best selection — particularly of bread — is gone by eleven. Arrive before ten if you can. After the market, continue south along the embankment towards the Dancing House, which is clearly visible about five minutes walk away, its curved glass tower catching the morning light.`,
+     tips:['Bread sells out first — arrive by 9:30 AM for the best selection','Ask for chlebíčky — Czech open sandwiches — for a quick breakfast','The coffee trucks serve the best and cheapest espresso in central Prague'],
+     food:[{name:'Market itself',desc:'Artisan bread, chlebíčky, pastries, coffee, charcuterie — your whole breakfast is here',price:'~100–200 CZK total'}]},
+
+    {id:2,name:'Dancing House (Tančící dům)',subtitle:'Fred & Ginger — Prague\'s Most Playful Building',
+     lat:50.0755,lng:14.4133,
+     facts:['🗓 Completed 1996','⏱ ~20 min','🏗 Frank Gehry & Vlado Milunič — international icon'],
+     narration:`Walking south along the embankment from the market brings you to one of the most celebrated and debated buildings erected in Europe in the final decade of the twentieth century. The Dancing House — Tančící Dům — was completed in 1996 and designed as a collaboration between the American architect Frank Gehry, already famous for the Guggenheim Bilbao which was under construction at the same time, and the Czech architect Vlado Milunič, who had been born in Prague and who proposed the site.
+
+The site itself has a history. The original building here was a Baroque house that was accidentally destroyed by an American bomb during the final stages of the Second World War — a tragic accident of navigation that killed several civilians and left a gap in the embankment row of buildings for fifty years. The bombing is still remembered locally.
+
+The building consists of two towers, completely different in character: the solid cylindrical concrete tower, and the wavy glass tower beside it, which leans against the concrete as if the two are dancing together. The glass tower has 99 window panels, not one of which is the same size as any other — each was individually manufactured and fitted. The building was nicknamed Fred and Ginger by the American press, after the dancers Fred Astaire and Ginger Rogers, because the two towers suggest a dancing couple: he solid and steady, she flowing and dynamic. Gehry liked the nickname. Milunič found it slightly reductive.
+
+The building was controversial when it was unveiled. The Czech president Václav Havel, who had lived in an apartment in the building next door and who had championed the project throughout its planning and construction, was enthusiastic. Many Czech architects and historians were hostile, arguing that it disrupted the heritage cityscape of the river embankment. Today, nearly thirty years later, it is embraced. It appears on postcards, in travel guides, and in the consciousness of the city as a symbol of Prague's emergence from communism into a confident, experimental modernity.
+
+The best view of the building is not from directly beneath it, but from across the river — from the Jiráskovo Bridge to your right — or from slightly further down the embankment. From a distance, the relationship between the two towers is most visible, and the way the glass tower catches and reflects the light of the river is most striking. The rooftop of the glass tower contains a restaurant, and the view from it is excellent, particularly looking north upstream towards the castle.`,
+     tips:['Best viewed from the Jiráskovo Bridge across the river — cross it and look back for the best photo','The rooftop bar and restaurant has good city views — worth a coffee even without a meal','Walk south for 10 minutes along the river to begin the climb to Vyšehrad'],
+     food:[{name:'Rooftop bar',desc:'Coffee or wine with views over the river and city',price:'~150–250 CZK'}]},
+
+    {id:3,name:'Vyšehrad — The Ancient Fortress',subtitle:'Where Prague Was Born — According to Legend',
+     lat:50.0665,lng:14.4183,
+     facts:['🗓 Fortress since the 10th century','⏱ ~25 min walk up · Free entry','🏰 Older and quieter than Prague Castle'],
+     narration:`Most visitors to Prague queue for Prague Castle. Almost none come to Vyšehrad. This is their loss and your gain. Vyšehrad — the name means High Castle — is the fortress that preceded the castle on the hill above the Vltava, and according to Czech legend and mythology, it is the place where Prague itself began.
+
+The legend is this: long before history, there was a wise woman named Libuše, daughter of the legendary Czech patriarch Přemysl, who ruled her people from this rock above the river. She was a seer — a prophetess — and one day, looking out from this cliff over the forested river valley below, she had a vision. She saw a great city rising: a city whose glory would touch the stars. She commanded her followers to go into the forest and find a man cutting wood at the threshold of his home — a ploughman named Přemysl, who would become her husband and the founder of the Přemyslid dynasty, the first dynasty of Bohemia. The city they founded, she said, would be called Praha — from the Czech word práh, meaning threshold — because it was founded at a threshold moment in the history of the Czech people.
+
+This is legend, not documented history. But it is a legend Czechs have kept alive for a thousand years, and standing on this cliff above the river, looking north at the city spread across both banks of the Vltava, it is not hard to understand why someone might have stood here once and seen something extraordinary.
+
+The historical Vyšehrad is documented from the tenth century. It was a fortified seat of the early Přemyslid princes, and during the eleventh century it served as the primary royal residence of Bohemia — the kings lived here, not in the castle on the opposite hill. A Romanesque basilica was built here in 1070 by King Vratislaus II. The fortifications you see today, however, are largely Baroque: they were built between 1654 and 1678 as part of a general reinforcement of Prague's defences following the traumatic experience of the Thirty Years War. Walk through the Gothic Táborská Gate to enter, and take the time to walk the ramparts. The cliff face drops sharply to the river below, and the views are extraordinary.`,
+     tips:['The entire fortress and ramparts are free to enter and walk — no ticket needed','The Gothic Táborská Gate is the most dramatic entrance — come from the south side','The cliff on the north side offers the finest views of the river and of Prague Castle opposite'],
+     food:[]},
+
+    {id:4,name:'Vyšehrad Cemetery',subtitle:'Where Czech Greatness Rests — Dvořák, Smetana, Mucha',
+     lat:50.0653,lng:14.4178,
+     facts:['🗓 Established as national cemetery 1869','⏱ ~25 min','⚰️ Free entry · Respectful dress appropriate'],
+     narration:`Within the fortress walls, on the south side of the basilica, lies one of the most moving cemeteries in Europe. The Vyšehrad Cemetery was designated as a national pantheon in 1869 — the year after Austria permitted the establishment of a separate Czech national identity within the empire — as a place where the greatest figures of Czech culture would be buried together. The choice of Vyšehrad was deliberate: the mythological birthplace of the Czech nation was also to be its resting place for those who had defined it.
+
+Walk in slowly and look at the names. Antonín Dvořák is here — the composer who spent years in New York as director of the National Conservatory and who wrote, during that time, the New World Symphony, which Americans immediately claimed as their own but which Dvořák himself said was about the feeling of exile and longing for Bohemia. His grave is near the main entrance and is always covered in fresh flowers brought by visitors from around the world.
+
+Bedřich Smetana is here — the composer who created Má vlast, My Homeland, the cycle of symphonic poems that includes the famous movement Vltava. Smetana composed this music while completely deaf, having lost his hearing in 1874 as a result of syphilis. The music he wrote while unable to hear a single sound is among the most vivid and precisely observed nature painting in the whole repertoire of orchestral music. The river that flows past the foot of this hill is the river he described in music without being able to hear it.
+
+Alfons Mucha is buried here — the artist who invented a visual language so distinctive and pervasive that it became the defining image of the Art Nouveau era, a style that bears the French name but which Mucha himself always insisted was Slavic in origin. His most significant work in Prague is the Slav Epic, a cycle of twenty enormous canvases depicting the history of the Slavic peoples.
+
+Karel Čapek is buried here — the playwright and novelist who in 1921 coined the word robot in his play R.U.R., from the Czech word robota meaning drudge work or forced labour. He was nominated for the Nobel Prize in Literature seven times and never received it, which tells you something about the Nobel committee's relationship with Central European writers in the first half of the twentieth century.
+
+The central monument, called the Slavín — meaning Glory — is a communal tomb and monument that holds additional national figures. Stand in front of it and read the inscription: Though you die, you shall not perish — for you have given yourself to your nation. In a country that spent much of the last century occupied by first one foreign power and then another, this is not an empty sentiment.`,
+     tips:['Entry to the cemetery is free','Dvořák\'s grave is near the main entrance — covered in flowers, easy to find','The Slavín monument in the centre holds the graves of additional cultural figures including Mucha'],
+     food:[]},
+
+    {id:5,name:'Basilica of St. Peter & Paul',subtitle:'Twin Gothic Spires of Vyšehrad',
+     lat:50.0648,lng:14.4181,
+     facts:['🗓 Founded 1070 · Current Neo-Gothic 1903','⏱ ~20 min','🎨 Art Nouveau interior murals'],
+     narration:`The twin spires of the Basilica of Saints Peter and Paul are the defining image of Vyšehrad, visible from bridges and embankments across the southern half of the city. What you see today is not the original building — the current Neo-Gothic structure was built between 1885 and 1903, though on the foundations of a much older church. The original basilica on this site was built in 1070 by King Vratislaus II, who was the first Bohemian king to use Vyšehrad as his primary residence. That Romanesque building survived until the 15th century, was damaged repeatedly during the Hussite Wars, and was eventually replaced by a Gothic church, which was itself replaced by the current structure.
+
+The interior is extraordinary for a reason most visitors don't expect: it is decorated with rich Art Nouveau murals painted in the first decade of the twentieth century, giving a church that looks Gothic on the outside a warm, jewel-coloured interior that feels almost Byzantine. The murals depict scenes from the Old and New Testament alongside scenes of Czech saints and martyrs. Look at the ceiling above the nave and the apse decoration behind the altar.
+
+On Easter weekend, the basilica is particularly atmospheric: there may be special Holy Saturday services, candles lit in the side chapels, and the smell of incense throughout. If a service is in progress when you arrive, wait respectfully at the back or return after it finishes.
+
+After visiting, walk the full circuit of the Vyšehrad ramparts before you leave. The view from the northern bastion, looking down the cliff to the river and across to the opposite bank where the city spreads out, is one of the most dramatic vantage points in Prague. You are standing above the Vltava at the place where, according to legend, the whole thing started. Look at the city below you and understand that it has been here, in some form, for a thousand years.`,
+     tips:['Entry approximately 50 Czech crowns','Modest dress is required inside the basilica','Walk the ramparts fully — the northern cliff view is the best at Vyšehrad'],
+     food:[{name:'Lunch in Vinohrady',desc:'15 min walk north: Lokál Hamburk on Mánesova street. Excellent Czech food, moderate prices.',price:'~300–500 CZK pp'}]}
+  ]
+},
+
+'day2b':{
+  id:'day2b',dayLabel:'Day 2 · Holy Saturday · Afternoon',name:'Prague Castle & Hradčany',
+  center:[50.0905,14.3985],zoom:15,
+  stops:[
+    {id:1,name:'Nový Svět — The Forgotten Lane',subtitle:'17th Century Cottages Unchanged Since Their Construction',
+     lat:50.0922,lng:14.3943,
+     facts:['📍 5 min west of the castle','⏱ ~20 min','🔍 Known to almost no visitors'],
+     narration:`Before you approach the castle, I want to show you something that very few people who visit Prague ever find. Leave the main tourist route and walk a few minutes west, past the Loreta Square, and turn right into a narrow lane. You are entering Nový Svět — New World — a small street of 17th century cottages that has survived virtually unchanged since they were built. This is not a reconstruction, not a heritage district with gift shops, not a tourist attraction. It is simply a street of houses that nobody ever knocked down.
+
+The cottages are tiny — one or two rooms wide, built into the slope of the hill — painted in faded ochre, rose sage green, and terracotta, their carved wooden doors worn smooth by three centuries of hands, their windowsills planted with geraniums. The cobblestones are original. There are no cars. On a weekday morning you may hear nothing but the wind and your own footsteps.
+
+At number 4 — the house with a golden griffin above the door — lived Johannes Kepler, the German astronomer and mathematician who served as an assistant and later successor to Tycho Brahe at the court of Emperor Rudolf II. Kepler formulated his three laws of planetary motion while living in Prague, working with the extraordinary collection of astronomical observations that Brahe had accumulated over his career. The laws he derived from those observations — that planets move in ellipses, that they sweep equal areas in equal times, that the square of their orbital period is proportional to the cube of their distance from the sun — are still in use today, and were essential to Isaac Newton's later derivation of the law of universal gravitation. Kepler worked out the mechanics of the solar system in a cottage in this lane, while his employer was buried fifty metres away in the Týn Church. Prague, in the late sixteenth and early seventeenth centuries, was the scientific capital of Europe.
+
+Walk the full length of the lane slowly. There is a small café here called Nový Svět — same name as the street — which serves good coffee and is usually completely empty. Have a coffee here before continuing to the castle. It is one of the quietly perfect moments that Prague occasionally offers to those who walk slightly off the marked path.`,
+     tips:['Enter from Loretánská street heading west, past the Loreto shrine on your left','The entire lane takes about 10 minutes to walk — go slowly and look at every detail','Number 4 with the golden griffin is Kepler\'s house — look for the plaque'],
+     food:[{name:'Nový Svět café',desc:'Tiny atmospheric café right on the lane — possibly the most peaceful coffee in Prague',price:'~80–130 CZK'}]},
+
+    {id:2,name:'Loreta Shrine',subtitle:'17th Century Pilgrimage Site & Its Diamond Monstrance',
+     lat:50.0886,lng:14.3913,
+     facts:['🗓 Built 1626–1750','⏱ ~25 min','🔔 27-bell carillon every hour','💶 ~180 CZK including treasury'],
+     narration:`The Loreta is one of the most peculiar and enchanting buildings in Prague, and it requires a brief explanation of the belief system that produced it before you can properly appreciate it.
+
+In the medieval Catholic tradition, the house in Nazareth where the Angel Gabriel appeared to the Virgin Mary — the Annunciation, the moment when Mary was told she would bear the son of God — was considered a sacred relic. In the thirteenth century, according to the tradition, angels transported this house physically from Nazareth to Loreto, on the Adriatic coast of Italy, to prevent it from being desecrated by the advancing Ottoman forces. The Santa Casa, or Holy House, in Loreto, Italy, became one of the most important pilgrimage destinations in Europe.
+
+During the Counter-Reformation — the Catholic Church's campaign to recatholicise the Protestant territories of Central Europe after the Thirty Years War — the Habsburgs ordered the construction of dozens of replicas of the Loreto Santa Casa throughout Bohemia and Moravia, as pilgrimage sites intended to bring Czech Protestants back to the Catholic faith. There are nearly fifty Loreto replicas in the Czech Republic. This one, the Prague Loreta, was built from 1626 onwards and became the most celebrated of them all.
+
+The building you see is arranged as follows: at its centre is the small Santa Casa replica — a plain brick structure that reproduces the dimensions and details of the supposed original house in Italy, decorated with bas-relief scenes from the life of the Virgin. Around it is the cloister arcade, which you walk around on a circuit. On the upper level of the cloister are small chapels with extraordinary Baroque decorations. And on the outer facade — which you are looking at now — is the most distinguished element: the carillon of 27 bells, which plays We Greet Thee a Thousand Times, Mary at the top of every hour. The bells were made in Amsterdam in 1694 and have been playing the same tune every hour since then. Stay for the chime if you are here at the right moment.
+
+The treasury, included in the entry ticket, contains one of the most extraordinary objects in Prague: the Diamond Monstrance, made in 1699. A monstrance is a vessel used to display the consecrated host during Catholic services. This one is a golden sunburst encrusted with exactly 6,222 diamonds, contributed by the widow of a Czech nobleman as her complete jewellery collection, donated to the glory of God. It is excessive, magnificent, and rather difficult to look away from. The combination of the devout and the extravagant is quintessentially Baroque, and quintessentially Counter-Reformation.`,
+     tips:['Entry approximately 180 Czech crowns, includes the Santa Casa, cloister, and treasury with Diamond Monstrance','The carillon plays at the top of each hour — time your visit to hear it','The cloister views from the upper level look over the rooftops of Hradčany towards the castle'],
+     food:[]},
+
+    {id:3,name:'Prague Castle — The World\'s Largest Castle Complex',subtitle:'From 870 AD to the Present — 1,150 Years of Continuous History',
+     lat:50.0902,lng:14.3967,
+     facts:['🏆 Officially the world\'s largest castle (Guinness Record)','📏 570 metres long · 70,000 sq metres','🗓 Founded ~870 AD · Still working seat of government','⏱ Allow 2.5–3 hours for the complex'],
+     narration:`You are entering the largest castle complex in the world. This is not a matter of Czech national pride — it is the officially recognised record, held in the Guinness Book of World Records. The Prague Castle complex covers approximately 70,000 square metres and stretches 570 metres from east to west and up to 130 metres from north to south. To give you a sense of scale: that is larger than seven full-size football pitches placed side by side. Within these walls you will find a Gothic cathedral, three palaces, six churches, a monastery, galleries, a lane of historic cottages, defensive towers, formal gardens, and the working offices of the President of the Czech Republic. This is not a ruin or a museum: it is a functioning seat of government that has operated continuously for over eleven hundred years.
+
+The castle was founded around the year 870 by Prince Bořivoj of the Přemyslid dynasty — the first Christian ruler of Bohemia. He chose this rocky promontory above the Vltava because it was the most defensible position in the region: sheer cliffs on three sides, commanding views in every direction. What he built was modest by today's standards — a simple wooden fortified settlement — but it established this site as the centre of Bohemian power. Over the following eleven centuries, every ruler of Bohemia has left something here. The castle is the accumulated ambition of thirty-four generations of rulers, and you can read the layers of history in its walls if you know where to look.
+
+The castle is arranged around four successive courtyards, which you will pass through in order. You are now at the main gate of the First Courtyard, redesigned in the eighteenth century by the Empress Maria Theresa's architect, Niccolò Pacassi, in the restrained late Baroque style. The two enormous stone sculptures flanking the gate — the Battling Giants — are copies of originals from the 1760s. They show Titans supporting the heavens, a metaphor for the power of the Habsburg monarchy.
+
+The guards you see here are changing every hour. Their pale blue-grey uniforms were designed by Theodor Pištěk — who won an Academy Award for his costume design on the film Amadeus — commissioned by Václav Havel after the Velvet Revolution of 1989. Havel, a playwright who became the first president of democratic Czechoslovakia, found the Soviet-era military uniforms drab and authoritarian. He wanted uniforms that looked civilian and dignified — recalling the dress of the First Republic, the democracy that existed here from 1918 until the Nazi occupation. Havel also decreed that jazz music would sometimes play during the guard change, which caused considerable outrage among the army establishment and considerable delight among the public.
+
+Pass through to the Second Courtyard. The Baroque fountain at its centre was built in 1686 and was originally gilded. Around you are the castle galleries, which hold a remarkable collection of European art assembled by Emperor Rudolf II, who made Prague the cultural capital of the Habsburg Empire at the end of the sixteenth century. Rudolf was extraordinary — obsessive and erratic, a collector of art and scientific curiosities, a patron of astronomers and alchemists. He kept a lion in the castle, employed Tycho Brahe and Johannes Kepler as his court astronomers, and invited alchemists from across Europe to attempt to transmute lead into gold. His collection of paintings by Dürer, Bruegel, Rubens, Titian, and Tintoretto was one of the finest in Europe. Much of it was looted by the Swedish army when they briefly occupied the castle in 1648 during the Thirty Years War.
+
+Through the passage into the Third Courtyard, and here, filling the entire southern side of the space before you, is Saint Vitus Cathedral — the largest and most important church in Bohemia, its single great tower rising 99 metres above the city. We will go inside shortly. But first look at the third courtyard itself: beneath your feet, exposed through glass panels in the pavement, you can see Romanesque foundations from the eleventh and twelfth centuries — the remains of earlier buildings uncovered by archaeological excavations. The castle is not one building from one era. It is a geological record of every century since the year 870, and every layer tells a different story.`,
+     tips:['Entry to the courtyards is free; individual buildings require a combined ticket (~250–450 CZK)','The A ticket covers St. Vitus Cathedral, Old Royal Palace, St. George\'s Basilica, Golden Lane, and towers','Morning light (before 10 AM) is best for the cathedral interior; afternoon light is better for the gardens'],
+     food:[]},
+
+    {id:4,name:'St. Vitus Cathedral',subtitle:'585 Years of Building — 1344 to 1929',
+     lat:50.0910,lng:14.4003,
+     facts:['🗓 Construction began 1344 — completed 1929','📏 124 metres long · 33 metres high nave','⏱ ~50 min','💎 Crown Jewels of Bohemia kept here'],
+     narration:`The construction of Saint Vitus Cathedral began on the 21st of November 1344, on the orders of the Holy Roman Emperor Charles IV — the same man who built Charles Bridge, founded Charles University, and redesigned much of Prague in the mid-fourteenth century. It was not completed until the 28th of October 1929 — five hundred and eighty-five years of continuous building. This is one of the longest construction periods of any cathedral in Europe, surpassed perhaps only by Cologne Cathedral in Germany. When you look at the cathedral, you are looking at six centuries of ambition.
+
+Charles IV commissioned the first architect from France: Matthew of Arras, who had worked on the Cathedral of Narbonne and who brought the French Gothic style to Bohemia. Matthew worked on the cathedral from 1344 until his death in 1352, establishing the basic plan and beginning the construction of the eastern chevet — the curved east end. When Matthew died, Charles IV replaced him with a twenty-three-year-old German architect named Peter Parler, from the family of master builders in Schwäbisch Gmünd. Parler transformed the design. Where Matthew had followed French conventions precisely, Parler invented: he created new forms of net vaulting, new solutions to structural problems, a new style of sculpture. The choir vaults he designed, completed in the 1380s, were the most technically advanced in Europe at the time. Parler also designed the southern tower — the Great South Tower — and the southern transept facade, including the Golden Portal. Look at the Golden Portal on your left as you approach the cathedral entrance: its tympanum contains a mosaic of the Last Judgement made from Venetian glass tesserae, installed in 1370 and still largely original. It is one of the most important medieval mosaics north of the Alps.
+
+Parler died in 1399 and was succeeded by his sons. The medieval portion of the cathedral — everything east of the crossing — was essentially complete by the early fifteenth century. Then came the Hussite Wars, the Reformation, the Thirty Years War, and two centuries in which no substantial work was done. The cathedral stood incomplete, its western end open to the elements, for over four hundred years.
+
+In 1873, a committee was formed to finally complete the cathedral. Working from Parler's original plans and from careful study of the medieval construction, a series of architects built the nave, the western transept, and the famous twin-towered western facade in a convincing neo-Gothic style that matches the medieval sections with extraordinary fidelity. The cathedral was consecrated complete on the 28th of October 1929 — the eleventh anniversary of the founding of Czechoslovakia, which was deliberate.
+
+If you look carefully at the stone of the exterior, you can see the join. The medieval stone — from Kutná Hora sandstone — is slightly darker and more irregular. The 19th and 20th century additions are in a lighter, more uniform stone. The transition is visible most clearly on the north side of the nave.
+
+Enter the cathedral through the western facade. The nave is 124 metres long and the vaults rise to 33 metres above the floor. Look first simply at the scale. Then find your orientation. Straight ahead is the high altar and the medieval choir. On your immediate left, in the third chapel, is the window you must find: the Mucha Window, installed in 1931. Alfons Mucha designed this window at his own expense as a gift to the Czech nation. It depicts Saints Cyril and Methodius, the Byzantine missionaries who brought Christianity to Moravia in the ninth century and who created the first Slavic alphabet. Mucha worked on the window design for two years, and it shows: every inch of the surface is composed with the same Art Nouveau completeness as his posters and paintings, but here translated into coloured glass and light. In the morning, when the sun comes through the south windows of the nave and the light is diffused throughout the interior, the Mucha window glows with an intensity that seems almost impossible for coloured glass.
+
+The St. Wenceslas Chapel, which you can see but not enter — it is kept locked — is the most sacred space in the cathedral. It holds the tomb of Saint Wenceslas, the patron saint of Bohemia, who was murdered by his brother Boleslaus in the year 935. The walls of the chapel are encrusted with more than 1,300 semi-precious stones from the Bohemian highlands — amethysts, jaspers, chrysolites — set into gilded plaster. And behind a locked door within the chapel is the chamber that contains the Crown Jewels of Bohemia: the Crown of Saint Wenceslas, made in 1346; the royal orb and sceptre; and the coronation sword. The chamber has seven locks. The seven keys are held by seven different officials — the President of the Republic, the Prime Minister, the Archbishop of Prague, the Chairman of the Senate, the Chairman of the Parliament, the Mayor of Prague, and the Dean of the Cathedral Chapter. All seven must be physically present simultaneously to open the chamber. The Crown Jewels are shown to the public only on very rare occasions of state.`,
+     tips:['The nave is free to enter; the full interior including St. Wenceslas Chapel area requires a castle ticket','Find the Mucha Window immediately on your left after entering — third chapel, north side of nave','The Great South Tower (~350 CZK extra) can be climbed for the best view in Prague — 287 steps, worth every one'],
+     food:[]},
+
+    {id:5,name:'Old Royal Palace & Defenestration Window',subtitle:'Where Bohemian Kings Ruled — and History Was Made by a Window',
+     lat:50.0906,lng:14.4018,
+     facts:['🗓 Residence of Bohemian kings 9th–16th century','⏱ ~30 min','🏇 Vladislav Hall — large enough for indoor jousting','📅 Defenestration of Prague: 1618'],
+     narration:`The Old Royal Palace — Starý Královský Palác — was the primary residence of the Kings of Bohemia from the ninth century until the sixteenth century, when the Habsburgs arrived and built their own wing. Today it is open to visitors, and it contains one of the most remarkable interior spaces in Central Europe.
+
+The Vladislav Hall, built between 1490 and 1502 by the architect Benedikt Ried, is 62 metres long, 16 metres wide, and covered by a late Gothic ribbed vault rising to 13 metres — without a single interior column. The vault is decorated with intertwining ribs of extraordinary complexity, flowing like the branches of ancient trees, creating patterns that seem organic rather than engineered. This was a technical achievement without precedent in Central Europe at the time: a clear span of 16 metres in stone, with no visible support.
+
+The hall was used for coronation banquets, royal audiences, market fairs, and most remarkably — indoor jousting tournaments. The equestrian staircase on the north side of the hall, which you can still walk up, was designed to be wide and gentle enough for armoured knights on horseback to ride into the building. Horses in full armour climbed these stairs and entered this hall. The floor you are standing on was covered with sand for the tournament.
+
+But the most historically significant feature of the Old Royal Palace is a window. Walk to the eastern end of the hall and find the small room called the Diet — the assembly hall — and look for the window on the northern side. This, or one very close to it, is the window from which the Defenestration of Prague took place on the 23rd of May 1618.
+
+The Defenestration of Prague — which means throwing people from a window, from the Latin fenestra — was the event that triggered the Thirty Years War, the most devastating European conflict before the twentieth century. Here is what happened: Protestant Bohemian nobles, furious at the Habsburg Emperor Ferdinand II's attempts to suppress Protestant worship in Bohemia, marched into this palace with a crowd of supporters, conducted a trial, and threw three Catholic royal governors out of this window. The window is approximately 17 metres above the ground. All three men survived. The Catholic explanation was miraculous intervention: angels had carried them gently to the ground. The Protestant explanation was more earthly: they had landed in a pile of dung and manure that had accumulated against the base of the palace wall. The physical explanation is almost certainly correct. The political consequence was enormous: the Bohemian Protestant revolt formally began, the Emperor gathered a Catholic coalition, and within two years the Battle of White Mountain ended Bohemian independence for three centuries.
+
+The Thirty Years War that followed killed approximately a third of the population of Central Europe. Cities were devastated, farmland abandoned, dynasties destroyed. It ended with the Peace of Westphalia in 1648, which established the concept of national sovereignty in international law for the first time. The modern international order — the idea that nations have defined borders and rights that other nations must respect — emerged in part from this war, which began when three men were thrown from this window. Stand at the window and think about that for a moment.`,
+     tips:['Included in the castle A ticket','The Vladislav Hall can be photographed freely — the vault is the thing to photograph','The equestrian staircase is on the north side of the hall — walk up it as knights on horseback once did'],
+     food:[]},
+
+    {id:6,name:'Golden Lane & Strahov Monastery',subtitle:'Kafka\'s Cottage & Europe\'s Most Beautiful Library',
+     lat:50.0858,lng:14.3881,
+     facts:['Golden Lane: 16th century · Kafka wrote at No. 22','Strahov: Founded 1143 · 200,000 volumes','⏱ ~50 min combined','💶 Lane: castle ticket · Library: ~150 CZK'],
+     narration:`Golden Lane — Zlatá ulička — is a row of sixteen tiny cottages built directly into the northern fortification wall of the castle in the late sixteenth century. They were originally built for the castle's guards and gunners, who needed accommodation within the castle precinct. Later, goldsmiths took over several of the cottages — hence the name. Later still, fortune-tellers, alchemists, and various eccentric residents occupied them. The cottages are impossibly small — one or two rooms, with ceilings low enough to require ducking — and colourfully painted in the faded terracotta, blue, and ochre that gives the lane its particular character.
+
+The blue cottage at number 22 is the one most visitors stop at. This was rented by Franz Kafka's sister Ottla, and Kafka used it as a writing retreat from November 1916 to May 1917. He came here in the evenings after his working hours at the insurance company where he was employed — Kafka was a bureaucrat by profession, a writer by necessity — and wrote at the small desk by the window. He produced several stories here that were published in the collection A Country Doctor, including the story In the Penal Colony. The cottage gave him something his parents' apartment in the Old Town could not: silence. He wrote to his friend Max Brod about how much the cottage meant to him. Then he gave it up in the spring, when the evenings grew longer and lighter and the heat in the small space became difficult. Look at the plaque on the blue door.
+
+The lane's history of alchemists brings us to the castle's most extraordinary period: the reign of Rudolf II, from 1576 to 1612. Rudolf moved the imperial capital from Vienna to Prague, transformed the castle into the greatest art collection in Europe, and assembled around him the most remarkable group of scientists, artists, and occultists ever gathered at a single court. He employed Tycho Brahe and Johannes Kepler. He commissioned paintings from Arcimboldo. He invited alchemists from across Europe to try to transmute base metals into gold in laboratories within the castle. Whether gold was ever produced is not documented. What was produced was an extraordinary accumulation of knowledge about chemistry, metallurgy, and materials — the medieval tradition of alchemy was not entirely without scientific value, even if its ultimate goal was fantastical.
+
+After Golden Lane, walk west through the castle gardens and down the hill to Strahov Monastery — a fifteen-minute walk that takes you along the orchard-lined southern slope of the castle hill, with views over Malá Strana below you. Strahov was founded in 1143 by the Premonstratensian order — an order that emphasised scholarship, and which accumulated an extraordinary library over nine centuries of continuous occupation. The two library halls — the Theological Hall and the Philosophical Hall — are considered among the most beautiful rooms in Central Europe. The spines of 200,000 volumes range in colour from faded crimson to pale ochre, arranged in floor-to-ceiling shelves of dark walnut. You cannot enter the rooms themselves — the temperature and humidity must be controlled to protect the books — but the views through the doorways are unforgettable. In the corridor between the halls, a cabinet of curiosities contains a dried narwhal horn, a small alligator, a fragment of whale vertebra, and an assortment of objects gathered by monks with unusually broad intellectual interests. The monastery brewery next door, Klášterní pivovar Strahov, serves their own craft beer on a terrace overlooking the city, and after a long afternoon of historical input, a dark Czech lager on that terrace is exactly what you will want.`,
+     tips:['Golden Lane included in castle A ticket','Strahov Library: ~150 CZK, open daily 9 AM–noon and 1–5 PM','The Strahov Brewery terrace has one of the best views of Malá Strana rooftops in Prague'],
+     food:[{name:'Strahov Monastery Brewery',desc:'Their own craft dark lager on a terrace with Malá Strana views. Deserved after a long castle afternoon.',price:'~90–150 CZK for beer and food'}]}
+  ]
+},
+
+'day3a':{
+  id:'day3a',dayLabel:'Day 3 · Easter Sunday · Morning',name:'Malá Strana, Kampa & Petřín',
+  center:[50.0860,14.4050],zoom:15,
+  stops:[
+    {id:1,name:'St. Nicholas Church, Malá Strana',subtitle:'The Greatest Baroque Interior in Central Europe',
+     lat:50.0881,lng:14.4023,
+     facts:['🗓 Built 1703–1756','⏱ ~30 min','🎶 Mozart played the organ here · 1787'],
+     narration:`Cross Charles Bridge on your final morning and enter Malá Strana — the Little Side — Prague's Baroque quarter. Unlike the medieval layering of Old Town, Malá Strana was largely rebuilt in the Baroque style following the devastation of the Thirty Years War, and its character is distinctly seventeenth and eighteenth century: aristocratic palaces with hidden courtyards, churches with extravagant domes, and a network of lanes that follow the slope of the hill up towards the castle.
+
+The Church of Saint Nicholas in Malá Strana — distinct from the Saint Nicholas in Old Town Square — is the supreme example of Bohemian Baroque architecture, and its interior is one of the most spectacular in Central Europe. It was built in two phases by the father-and-son team of Christoph Dientzenhofer and his son Kilian Ignaz Dientzenhofer, the two great architects of Bohemian Baroque. Christoph began the nave and the lower portions in 1703; Kilian Ignaz completed the choir and designed the dome between 1737 and 1752; and the bell tower was added by Anselmo Lurago in 1756. The entire complex took just over fifty years to build — remarkably fast by cathedral standards.
+
+The dome is 75 metres tall and visible from much of the city. Inside, it is decorated with a fresco by Johann Lukas Kracker, painted in 1770, covering 1,500 square metres of ceiling and depicting the Apotheosis of Saint Nicholas. This is the largest interior fresco in Bohemia. Look up at it and allow your eyes to follow the painted architecture — columns and arches that seem to continue the real architecture of the church upward into an infinite painted sky, populated with saints, angels, and celestial light. The technique, called quadratura, creates the illusion that the dome is far taller than it is. Stand directly beneath the centre of the dome and look straight up.
+
+The altars, the gilded pulpit, the marble columns in shades of pink and grey, the gilded statues of the Church Fathers on the pilasters — everything in this interior is designed to overwhelm the senses and produce a state of religious awe. This was precisely the intention. Baroque church architecture was the art of the Counter-Reformation, and its purpose was to bring Protestant Bohemia back to Rome by demonstrating that the Catholic Church could produce beauty of a kind that Protestantism, with its emphasis on plainness and scripture, could not.
+
+Wolfgang Amadeus Mozart played the organ in this church during his visits to Prague in 1787 — the year of the premiere of Don Giovanni, which he composed specifically for Prague because he felt that the Prague audience understood his music as the Viennese audience did not. He reportedly said that his Praguers understood him. The organ he played is still here, though no longer in regular use. Prague observed a week of mourning when Mozart died in Vienna in December 1791. Vienna, reportedly, did not.
+
+On Easter Sunday, there may well be a special service in this church. If so, wait respectfully at the back or return after it finishes. The church in use for worship — with candles lit, incense in the air, and a choir singing — is an entirely different experience from the church as a tourist destination.`,
+     tips:['Entry approximately 100 Czech crowns, free during Easter services','Look up at the dome ceiling fresco — stand directly beneath the centre','The bell tower can be climbed separately for Malá Strana rooftop views — same ticket desk'],
+     food:[{name:'Café Savoy',desc:'10 min walk south on Vítězná — exceptional breakfast in an Art Nouveau interior. Arrive before 10 AM.',price:'~350–500 CZK pp'}]},
+
+    {id:2,name:'Vrtba Garden',subtitle:'The Most Beautiful Baroque Garden in Prague — and Almost Nobody Comes',
+     lat:50.0860,lng:14.4032,
+     facts:['🗓 Designed 1720–1727','⏱ ~30 min','🌸 April blossoms early','💶 ~130 CZK · Open 10 AM–6 PM'],
+     narration:`Hidden behind a completely discreet doorway on Karmelitská street — you could walk past it a dozen times without noticing it — the Vrtba Garden is one of the finest Baroque terraced gardens in Central Europe, and it is visited by a tiny fraction of the people who walk past it every day. This is remarkable given its quality. It is not inferior to the gardens of Versailles or the Villa d'Este. It is simply in Prague, which has the paradoxical advantage that its greatest things are often hidden.
+
+The garden was created between 1720 and 1727 for Count Jan Josef Vrtba, a senior official in the Habsburg administration of Bohemia, on the south-facing slope of Petřín Hill. It was designed in the Italian terraced style — the same style as the gardens of the Italian Baroque villas that had become fashionable across Europe — with staircases connecting three terraces at different levels, ornamental balustrades, fountains, and mythological statuary. The sculptor was Matthias Bernard Braun, the greatest Baroque sculptor working in Bohemia at the time, who also created statuary for Charles Bridge and for several of Prague's most important churches. The allegorical figures of Ceres, Bacchus, and other mythological subjects on the terrace balustrades are among his finest surviving works.
+
+From the upper terrace — climb all the way to the top — the view over the terracotta rooftops of Malá Strana is extraordinary. The castle rises to the north, Saint Nicholas Church fills the middle ground, and below you the tiled roofs of the Baroque palaces stretch towards the river. In April, the magnolias that line the lower terrace are in bloom, and the early roses are beginning to open. You may be almost entirely alone. This is one of the most romantic places in Prague, and it costs less than five euros to enter.
+
+Enter through the doorway at Karmelitská 25. The sign is small and easy to miss — look for the garden gate set into the wall between two ordinary house facades. Climb through the entrance vestibule, pay at the small ticket booth, and emerge into the garden. Take the main staircase slowly, looking back over your shoulder as you climb. At each landing, the view changes. At the top, find a bench and sit for a while.`,
+     tips:['Entrance at Karmelitská 25 — small gate set into the wall, easy to miss','Open daily in April from 10 AM–6 PM, closed in winter','Climb all the way to the top terrace for the best view — it is the whole point of the garden'],
+     food:[]},
+
+    {id:3,name:'Kampa Island & Čertovka Stream',subtitle:'The Island Beneath Charles Bridge — Secret Village in the City',
+     lat:50.0843,lng:14.4074,
+     facts:['📍 Directly below Charles Bridge · south side','⏱ ~30 min','🏞 Free riverside park · Čertovka mill still running'],
+     narration:`Slip through the archway beneath the south end of Charles Bridge and you step onto Kampa Island — a sliver of land separated from Malá Strana by the Čertovka, the Devil's Stream, which was created in the medieval period to power a series of watermills along the base of the cliff. The name Čertovka — Devil's — was given to the stream either because of its strong and unpredictable current, or because a woman known locally as the Devil lived in a house by the mill. The waterwheel of the former Grand Prior's Mill is still turning, slowly and steadily, driven by the current of the stream. The sound of it is one of the pleasanter sounds in Prague.
+
+The island has been inhabited since at least the twelfth century. The cobbled square of Na Kampě, just off the bridge, is one of the most beautiful small squares in Prague — surrounded by Baroque houses, some of which contain restaurants with outdoor terraces, and a café whose tables spill out onto the square in fine weather. This was traditionally the market square for the potters who lived on the island — Kampa comes from the Latin campus, meaning field — and it still has a slightly village-like quality entirely at odds with the scale of the city around it.
+
+The island has a long park running along its western bank, facing the river. The benches on the riverbank face across the Vltava to the Old Town embankment and the bridges, and on a fine April afternoon the view is one of the most pleasant in Prague. The Kampa Museum, at the southern end of the island, holds a significant collection of modern Central European art, including major works by the Czech sculptor Otto Gutfreund and the painter František Kupka.
+
+In the park, you will encounter three large bronze sculptures of crawling babies, their faces replaced by flat disc-like surfaces printed with a pattern resembling a barcode. These are works by the Czech sculptor David Černý, installed in 2000. Černý is Prague's most famous and most controversial contemporary artist — he is responsible for a number of public sculptures that deliberately provoke and unsettle. The crawling babies are life-size or larger, and their eyeless faces moving across the grass at ground level produce in most people an emotion somewhere between amusement and disquiet. They are, like much of Prague's best art, both funny and slightly disturbing at the same time.`,
+     tips:['Enter from below the south tower of Charles Bridge on the Malá Strana side','The waterwheel of the Grand Prior\'s Mill is still turning — stand on the little bridge over the Čertovka to watch it','David Černý\'s baby sculptures are in the park at the southern end — unmissable and unforgettable'],
+     food:[{name:'Na Kampě square café',desc:'Outdoor tables on the cobbled square — ideal for a late morning coffee in the sun',price:'~80–150 CZK'}]},
+
+    {id:4,name:'Petřín Lookout Tower',subtitle:'The Bohemian Eiffel — Best Panoramic View in Prague',
+     lat:50.0829,lng:14.3957,
+     facts:['🗓 Built 1891 · Jubilee Exhibition','📏 63.5 metres high · on a 324-metre hill','⏱ ~45 min','🚡 Funicular from Újezd — metro ticket valid'],
+     narration:`The Petřín Lookout Tower was built in 1891 for the Prague Jubilee Exhibition — a celebration of Czech industry and culture held on Letná Plain — as a deliberate and affectionate homage to the Eiffel Tower, which had been completed two years earlier for the Paris World Exposition of 1889. The tower is 63.5 metres tall, which combined with the 324-metre elevation of Petřín Hill gives it an effective height of almost 400 metres above sea level — higher than the Eiffel Tower above the Paris streets. On a clear day, the view from the top extends far beyond Prague into the Bohemian countryside: the green hills to the north, the forested ridges to the south, and the city spread in every direction below you.
+
+Petřín Hill itself has been inhabited and cultivated since medieval times. The orchards you see on the slopes were planted in the fourteenth century, when Charles IV ordered the planting of vineyards and orchards across the hill — part of his general effort to improve and beautify his capital city. The vineyards are long gone, but some of the orchard trees survive, and in April, when the cherry and apple trees are in blossom, the hillside smells extraordinary. The rose garden near the top of the hill, established in the nineteenth century, is one of the finest in Bohemia.
+
+The funicular railway — the lanovka — runs from the Újezd tram stop at the base of the hill to the top. It was built in 1891 as part of the same Jubilee Exhibition that produced the tower, and it has been running, with interruptions, ever since. A standard Prague public transport ticket — the same ticket you use for the metro and tram — is valid on the funicular. This makes it the most affordable scenic journey in Prague. The ride takes about four minutes and climbs through the orchards and rose gardens on the hillside.
+
+The tower itself requires a ticket of approximately 150 Czech crowns, and the climb to the top is 299 steps. There is a lift, but I would recommend the stairs — the view at the top, when you emerge onto the observation deck, is more satisfying after the effort of climbing. Look north first: the castle, the cathedral, Charles Bridge, the river, Old Town, and then the modern city spreading to the horizon. Then rotate slowly clockwise. Every direction shows you a different aspect of the city. The tile patterns of the Baroque rooftops of Malá Strana directly below you are particularly beautiful from this height.
+
+The Mirror Maze — Zrcadlové bludiště — next to the tower is a genuine optical curiosity and is particularly enjoyable as a couple. It is an old-fashioned fairground attraction, built in 1891 alongside the tower, in which a series of angled and curved mirrors create an effect of infinite corridors and distorted reflections. It is not sophisticated. It is genuinely disorienting and quite a lot of fun.`,
+     tips:['Take the funicular from Újezd tram stop — standard transit ticket valid, runs approximately every 10–15 minutes','Tower entry ~150 CZK; the hill and gardens are free to walk via many paths from Malá Strana','The Mirror Maze next to the tower is charming, silly, and genuinely good fun — 130 CZK'],
+     food:[{name:'Letná Beer Garden (optional)',desc:'30 min walk or tram north — see next stop. Or return to Malá Strana for lunch at Baráčnická Rychta.',price:'~250–400 CZK'}]},
+
+    {id:5,name:'Letná Park & Beer Garden',subtitle:'Where Prague Locals Come on Sunday Afternoons',
+     lat:50.0970,lng:14.4194,
+     facts:['🌳 Free park · Open always','🍺 Beer garden opens April · ~50–90 CZK/beer','⏱ ~30 min','🌅 Best city-wide panorama available for the price of a beer'],
+     narration:`Letná Park sits on a plateau above the north bank of the Vltava — a long, tree-lined promenade that is one of the essential Sunday destinations for Prague residents. The park is free, entirely without commercial pressure, and on a fine Sunday afternoon in April it is full of families, students, cyclists, and people doing nothing in particular with great contentment.
+
+At the western end of the plateau, where the cliff drops to the river below, is the Letná Beer Garden — an open-air collection of picnic tables, bench seats, and a beer kiosk that serves draft Pilsner Urquell at prices significantly lower than any pub or café in the tourist centre. The view from this terrace — looking east along the river, with Charles Bridge in the middle distance, Prague Castle on its hill to the left, and the spires of Old Town visible on the right — is the most comprehensive panoramic view of Prague available from any publicly accessible location. It is also available for the price of half a litre of Czech beer. This is not a tourist attraction. It is simply where Praguers sit on Sunday afternoons in spring.
+
+The beer garden opens for the season in April — you are visiting at exactly the right moment. Find two spaces at a picnic table, order two beers, look out over the city, and allow the whole weekend to settle. In three days you have walked across six centuries of history. You have stood in the oldest castle in continuous use in the world, walked a bridge that has been crossing the Vltava since 1402, touched a clock that has been running since 1410, and listened to stories from a city that has been telling them for a thousand years. This beer garden, looking out over all of it, is an excellent place to drink to that.
+
+Note the enormous metronome at the eastern end of the plateau. It stands on the plinth where, from 1955 to 1962, the largest statue of Stalin in the world stood — a 15-metre granite monument that was built under the communist government and demolished, with considerable difficulty and some explosives, after Stalin's crimes were partially acknowledged by the Soviet leadership. The metronome was installed in 1991 as a temporary artwork and has never been removed. It keeps time for a city that keeps its own time.`,
+     tips:['Tram to Letné or Sparta stops, then walk into the park — 5 min from the tram','Beer garden: look for the terrace clearing near the cliff edge at the western end of the park','The giant metronome plinth is at the eastern end — worth seeing before you leave the park'],
+     food:[{name:'Letná Beer Garden',desc:'Pilsner Urquell on tap, outdoor tables, the finest city panorama available for the price of a beer',price:'~50–90 CZK per beer'}]}
+  ]
+},
+
+'day3b':{
+  id:'day3b',dayLabel:'Day 3 · Easter Sunday · Afternoon',name:'Jewish Quarter & Prague Farewell',
+  center:[50.0900,14.4190],zoom:16,
+  stops:[
+    {id:1,name:'Old Jewish Cemetery',subtitle:'Twelve Layers of the Departed — The Most Moving Place in Prague',
+     lat:50.0899,lng:14.4188,
+     facts:['🗓 In use 1439–1787','🪨 Over 12,000 gravestones · Up to 12 burial layers deep','⏱ ~35 min','💶 Combined Josefov ticket ~550 CZK'],
+     narration:`You are entering the most historically significant Jewish site in Central Europe, and one of the most moving places in Prague. The Old Jewish Cemetery — Starý Židovský Hřbitov — was the only burial ground available to the Jewish community of Prague for more than three hundred years. Jews were forbidden from burying their dead in any other location. When a community cannot expand its cemetery, it must build upward: the dead here were buried in layers, one above another, sometimes twelve layers deep. The ground is now considerably higher than it was when the cemetery was first established — the accumulated depth of centuries of burial. More than twelve thousand gravestones remain visible, crowded together at angles, sinking slowly into the earth, tilted and moss-covered, covered in small stones left by visitors.
+
+The practice of leaving stones on a Jewish grave is ancient and has several explanations. One is practical: in the ancient Middle East, where burial sites were often in the desert, stones placed on a grave helped keep the site marked and the grave secure. Another is symbolic: flowers fade, but stones endure. A stone left on a grave says: I was here. I remember. You are not forgotten.
+
+The oldest legible gravestone dates to 1439. The most famous grave is that of Rabbi Judah Loew ben Bezalel — known simply as the Maharal — who died in 1609 and who is buried beneath the most elaborately adorned grave in the cemetery. Rabbi Loew was one of the most important Jewish thinkers of the sixteenth century, a philosopher, talmudic scholar, and mystic who served as Chief Rabbi of Prague under Emperor Rudolf II. He is also the legendary creator of the Golem.
+
+The Golem legend is this: Rabbi Loew, according to the tradition, fashioned a man from the clay of the Vltava riverbank, and animated it by placing a small piece of parchment — the shem — inscribed with the sacred name of God on its tongue, or in some versions on its forehead. The Golem, called Yossele, served as a protector of the Prague Jewish community during times of persecution — a supernatural guardian who could not be harmed and who could not speak. When the Sabbath came, the Rabbi deactivated the Golem by removing the shem, because the sacred day could not be violated by the Golem's labour. One week, according to the legend, the Rabbi forgot to remove the shem before the Sabbath, and the Golem ran amok, destroying things it had been set to protect. The Rabbi caught it and deactivated it. The clay body, according to the tradition, was placed in the attic of the Old-New Synagogue — which you will visit shortly — where it remains, dormant but not destroyed.
+
+The Golem legend is told in many forms across Jewish literature, and it influenced later myths and stories: Mary Shelley's Frankenstein, the stories of Isaac Bashevis Singer, Karel Čapek's robots. The idea of a created being that surpasses its creator's control is one of the oldest and most persistent in human storytelling.
+
+Walk through the cemetery slowly. Look at the stones — some are simple slabs with inscriptions in Hebrew, some are elaborately carved with symbols of the deceased's name or profession: a pair of hands for a kohen, a jug for a levite, scissors for a tailor, a mortar and pestle for a pharmacist. The community of Prague Jews who are buried here were not abstractions — they were individuals with professions, families, and histories. The Holocaust that destroyed much of their community in the twentieth century makes the individuality of these graves more urgent, not less.`,
+     tips:['Combined Josefov ticket (~550 CZK) covers all synagogues and the cemetery','Modest dress required; head coverings available at the entrance','Photography is permitted throughout the cemetery'],
+     food:[]},
+
+    {id:2,name:'Old-New Synagogue',subtitle:'Europe\'s Oldest Active Synagogue — and the Dormant Golem',
+     lat:50.0896,lng:14.4180,
+     facts:['🗓 Built ~1270','⏱ ~25 min','🏛 Still used for worship','💶 Separate ticket ~200 CZK (+ Josefov pass)'],
+     narration:`The Old-New Synagogue — Staronová Synagoga — is the oldest surviving synagogue in Europe and the oldest building in the Jewish Quarter of Prague. It was built around 1270, making it approximately 750 years old. It is not a heritage site or a museum: it is still used for active Orthodox Jewish worship, and services are held here on Sabbaths and holy days. If you visit on Easter Sunday, services may be in progress — wait respectfully or return after they finish.
+
+The name is puzzling and has been explained in several ways. One explanation is simply chronological: it was called New when it was built, and later was called Old-New when newer synagogues were constructed nearby. Another explanation involves Hebrew: the name may derive from the Hebrew al-tenai, meaning on condition — the condition being that the synagogue was built using stones from the destroyed Temple in Jerusalem, and that those stones must be returned to Jerusalem when the Temple is rebuilt. This would mean the synagogue exists in a kind of suspended state, on loan from the ancient city of God to the medieval city of Prague.
+
+The building is late Gothic in style — Bohemian Gothic, the same tradition as parts of the castle and the bridge. The exterior is plain brick, almost severe. The interior is the important thing: a simple hall with two bays of vaulting, the ribs meeting in a five-pointed pattern rather than the usual four or six, which some scholars believe was a deliberate choice to avoid making the Christian cross in the stonework. In the centre is the bimah — the raised platform from which the Torah is read — surrounded by a wrought-iron grille. The Torah scrolls are kept in the ark at the eastern end, facing Jerusalem. The benches around the walls are original medieval furnishings, worn smooth by centuries of worshippers.
+
+Near the ark, on the wall, hangs a large red flag with a Star of David and the Hebrew letter shin. This flag was given to the Prague Jewish community by Emperor Ferdinand III in 1648, in recognition of the community's role in defending the city against the Swedish siege during the Thirty Years War — the same siege that ended that terrible war. The flag is one of the oldest Jewish communal flags in the world.
+
+And above you, in the attic — permanently sealed, accessible by no staircase — are said to lie the remains of the Golem. Clay, dried to dust, waiting. The roof is never opened. The attic has never been excavated. The tradition is maintained, and the Golem waits.`,
+     tips:['Separate ticket approximately 200 CZK on top of the Josefov combined pass','The synagogue may be closed during Easter Sunday services — check the board outside','Look for the medieval furnishings — the benches and bimah grille are original Gothic ironwork'],
+     food:[]},
+
+    {id:3,name:'Spanish Synagogue',subtitle:'The Alhambra of Prague — 1868 Moorish Revival Masterpiece',
+     lat:50.0892,lng:14.4215,
+     facts:['🗓 Built 1868 on site of oldest Prague synagogue','⏱ ~25 min','🎨 Most beautiful interior in Josefov','💶 Josefov combined ticket'],
+     narration:`The Spanish Synagogue was built in 1868 on the site that had been occupied by the oldest synagogue in Prague — an earlier building known as the Old School, mentioned in documents as early as 1142, which was demolished when the new building was planned. The architect was Ignác Ullmann, a Czech architect who also designed several important secular buildings in Prague, and the style he chose was the Moorish Revival — modelled on the great Islamic architecture of Andalusia, particularly the Alhambra Palace in Granada.
+
+The name Spanish Synagogue refers to this Moorish-Andalusian style, not to any connection with Spain or Sephardic Jews. The interior is among the most beautiful in Prague: every surface is covered with geometric patterns in gold, turquoise, crimson, and deep blue, interlocking in the complex tessellated designs of Islamic art. The vaults above the central hall are patterned in gold on white, the arches are interlocked in the Moorish tradition, and the light that comes through the coloured glass windows transforms the patterns into something glowing and alive.
+
+Franz Kafka's father Hermann was a member of this synagogue. Franz Kafka himself had a complicated relationship with Jewish tradition — he neither embraced it fully nor entirely rejected it — and his relationship with his father was one of the great literary subjects of his life. His most famous literary work dealing with this relationship is the Letter to His Father — a 100-page letter that he wrote in 1919 and never sent, describing in exhaustive and anguished detail the psychological damage his father's domineering personality had done to him. Hermann never knew the letter existed. Franz died of tuberculosis in 1924. His friend Max Brod, who was instructed to burn all his manuscripts, published them instead.
+
+The exhibition in the synagogue traces the history of Czech Jews from the Enlightenment of the eighteenth century through the catastrophe of the Holocaust. The community that built this beautiful building was almost entirely destroyed. Of the approximately 118,000 Jews living in the Czech lands in 1939, fewer than 15,000 survived the war. The exhibition handles this history with great care, and the juxtaposition of the extraordinary building and the devastated community it commemorates gives this place a particular and lasting weight.`,
+     tips:['Included in the Josefov combined ticket (~550 CZK)','Photography permitted without flash','The Torah ark above the altar is particularly beautiful — gilded and intricate'],
+     food:[{name:'Kolkovna',desc:'Good honest Czech food 5 min walk away — reliable choice for a final Prague lunch',price:'~350–550 CZK pp'}]},
+
+    {id:4,name:'Jan Palach Square & Rudolfinum',subtitle:'Memory and Music on the Riverside',
+     lat:50.0918,lng:14.4163,
+     facts:['📍 Riverside · Edge of Josefov','⏱ ~20 min','🎻 Czech Philharmonic home since 1896'],
+     narration:`Jan Palach Square — Náměstí Jana Palacha — is named for a twenty-year-old philosophy student at Charles University who set himself on fire on the 16th of January 1969 in Wenceslas Square, approximately one kilometre south of here, in protest against the Soviet military occupation of Czechoslovakia that had begun in August 1968. The Prague Spring — a brief period of liberalisation under the Communist leader Alexander Dubček, with a freer press, relaxed censorship, and the possibility of reform — had been crushed by Soviet tanks in August. Jan Palach burned himself to death to prevent what he called the demoralisation of Czech society — the acceptance that occupation and suppression were normal. He died three days later. He was twenty years old. A small memorial on the Faculty of Arts building behind you marks the university to which he belonged.
+
+The Faculty of Arts building faces the Rudolfinum — the great Neo-Renaissance concert hall built between 1876 and 1884 by the architects Josef Zítek and Josef Schulz. It was built as what was then called a house of art and music, combining a concert hall with a gallery space. Since 1896, it has been the home of the Czech Philharmonic Orchestra. The Dvořák Hall — the main concert hall — seats 1,200 people and has exceptional acoustics. If you have any interest in orchestral music, a Czech Philharmonic concert here is one of the finest live music experiences available in Europe.
+
+On the rooftop of the Rudolfinum, look at the balustrade: it is decorated with statues of great composers. During the Nazi occupation — when the building was used as the headquarters of the Nazi administration of Bohemia and Moravia — an official ordered the statue of Felix Mendelssohn removed, because Mendelssohn was Jewish. The workers assigned to remove it could not identify which statue was Mendelssohn. Rather than admit this to the official, they looked for the statue with the largest nose — a deeply anti-Semitic approach — and removed Wagner. Richard Wagner, the German composer who was himself virulently anti-Semitic and one of the cultural heroes of National Socialism, was removed from his own memorial rooftop by Nazis who thought he was Mendelssohn. The story may be embellished — some historians have questioned its precise details — but it has been told with great satisfaction in Prague since 1945, and it is instructive regardless.`,
+     tips:['The riverside promenade here gives beautiful views of Letná Park on the opposite bank','The Rudolfinum gallery wing holds temporary exhibitions — check the schedule at the entrance','The café inside the Rudolfinum is elegant and quiet — ideal for a final coffee before the last stop'],
+     food:[{name:'Kavárna Rudolfinum',desc:'Inside the concert hall — refined, quiet, beautiful. A worthy final Prague coffee.',price:'~100–200 CZK'}]},
+
+    {id:5,name:'Old Town Square — Farewell',subtitle:'Where You Started, Where You End',
+     lat:50.0875,lng:14.4213,
+     facts:['🎯 Final stop before departure','⏱ Allow 30 min','🚇 Metro from Staroměstská → Florenc (2 stops) → FlixBus 6 PM'],
+     narration:`Return one final time to where your tour of Prague began. The Old Town Square looks different now that you know it — not just a beautiful space, but a living record of everything that has happened here for nine hundred years. The Týn Church towers above the rooftops: inside, Tycho Brahe lies in a sarcophagus with a small bronze nose. The Hus Monument stands in the square's centre: the inscription Truth Prevails has been tested many times in this city and has survived every test, more or less. The Astronomical Clock is about to chime the hour: the third-oldest astronomical clock in the world, still measuring the position of the sun and moon in the sky above Prague as it has since 1410.
+
+If the Easter Market stalls are still open at this hour, buy a final svařák — one last mulled wine in a market mug. Stand with it in the middle of the square and look around slowly in every direction. The square is never still. Pigeons, tourists, street musicians, a child running, an old man reading on a bench. The ordinary human activity of a Sunday afternoon has been happening in this square for nine hundred years, and it will continue after you leave.
+
+Prague is a city that has been occupied and liberated, divided and reunited, systematically devastated and patiently rebuilt, silenced and given voice again. It has survived the Hussite Wars, the Thirty Years War, the Habsburg Empire, the Nazi occupation, and fifty years of communism. Every time it has survived, it has produced art: music, literature, architecture, film. Kafka wrote here. Dvořák composed here. Mucha painted here. Havel wrote plays in hiding here, went to prison here, and then stood in Wenceslas Square and watched the regime collapse. The city keeps making things of beauty out of whatever history throws at it.
+
+You leave by FlixBus at six o'clock this evening from Praha Florenc, which is two metro stops from here — take the green Line B from Náměstí Republiky station, one stop, to Florenc. Collect your bags from the left luggage at the station. The bus to Berlin takes approximately five hours and thirty minutes. The landscape of Bohemia, as you leave the city, is exactly as the medieval cartographers imagined it: hills and forests and rivers, unchanged at the edges. Look out the window as you go. Prague is easy to fall in love with. The feeling generally survives the journey home.`,
+     tips:['Metro from Náměstí Republiky (2 min walk from here) on Line B — one stop to Florenc','Collect bags from Florenc left luggage before boarding — confirm the locker hours when you arrive in the morning','The FlixBus to Berlin takes approximately 5.5 hours — bring something to eat for the journey'],
+     food:[{name:'Final svařák from the Easter Market',desc:'If the market is running — one last mulled wine in the square',price:'~60–80 CZK'},{name:'Bakery for bus journey',desc:'Buy supplies for the journey at any supermarket near Florenc — there is an Albert near the station',price:'~100–150 CZK'}]}
+  ]
+}
+
+}; // end TOURS
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let AT=null,map=null,uMark=null,sMarks=[];
+let uLat=null,uLng=null,wId=null;
+let visited=new Set(),cIdx=null,panCol=false,nearDone=new Set();
+const synth=window.speechSynthesis;
+let sents=[],sIdx=0,aPlay=false,aPause=false,aRate=0.82,dIdx=null;
+
+// ═══════════════════════════════════════════════
+// WELCOME
+// ═══════════════════════════════════════════════
+function tgDay(id){
+  const el=document.getElementById(id);
+  const was=el.classList.contains('open');
+  ['dc1','dc2','dc3'].forEach(d=>document.getElementById(d).classList.remove('open'));
+  if(!was)el.classList.add('open');
+}
+function startTour(id){
+  const t=TOURS[id];if(!t)return;
+  AT=t;visited=new Set();nearDone=new Set();cIdx=null;dIdx=null;stopAudio();
+  document.getElementById('welcome').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('hDay').textContent=t.dayLabel;
+  document.getElementById('hName').textContent=t.name;
+  updateProg();initMap(t);buildList(t);startGPS();
+  panCol=false;
+  document.getElementById('sp').classList.remove('col');
+  document.getElementById('panTog').style.transform='';
+}
+function goHome(){
+  if(wId)navigator.geolocation.clearWatch(wId);
+  if(map){map.remove();map=null;}
+  sMarks=[];uMark=null;stopAudio();
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('welcome').classList.remove('hidden');
+  closeDet();
+}
+
+// ═══════════════════════════════════════════════
+// MAP
+// ═══════════════════════════════════════════════
+function initMap(t){
+  if(map){map.remove();map=null;}
+  map=L.map('map',{center:t.center,zoom:t.zoom,zoomControl:true,attributionControl:false});
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19}).addTo(map);
+  L.polyline(t.stops.map(s=>[s.lat,s.lng]),{color:'rgba(201,168,76,.35)',weight:2,dashArray:'5,8'}).addTo(map);
+  sMarks=[];
+  t.stops.forEach((s,i)=>{
+    const icon=L.divIcon({className:'',html:`<div class="sm" id="sm${i}">${s.id}</div>`,iconSize:[28,28],iconAnchor:[14,14]});
+    const m=L.marker([s.lat,s.lng],{icon}).addTo(map);
+    m.on('click',()=>openDet(i));
+    sMarks.push(m);
+  });
+}
+function updMk(){
+  if(!AT)return;
+  AT.stops.forEach((s,i)=>{
+    const el=document.getElementById(`sm${i}`);if(!el)return;
+    let c='sm'+(visited.has(i)?' visited':'')+(near(s)?' nearby':'')+(i===dIdx&&aPlay?' playing':'');
+    el.className=c;
+  });
+}
+function centerUser(){if(uLat&&map)map.setView([uLat,uLng],16);else toast('📍 Waiting for GPS…');}
+
+// ═══════════════════════════════════════════════
+// GPS
+// ═══════════════════════════════════════════════
+function startGPS(){
+  const d=document.getElementById('gpsDot'),l=document.getElementById('gpsLbl');
+  d.className='gd searching';l.textContent='Locating…';
+  if(!navigator.geolocation){d.className='gd';l.textContent='No GPS';return;}
+  wId=navigator.geolocation.watchPosition(
+    p=>{uLat=p.coords.latitude;uLng=p.coords.longitude;d.className='gd active';l.textContent='Live';updUM();updD();chkProx();},
+    e=>{d.className='gd';l.textContent='GPS Off';if(e.code===1)toast('⚠️ Enable location in settings');else toast('⚠️ GPS unavailable. Try outdoors.');},
+    {enableHighAccuracy:true,maximumAge:5000,timeout:15000}
+  );
+}
+function updUM(){
+  if(!map)return;
+  if(!uMark){const i=L.divIcon({className:'',html:'<div class="ump"></div>',iconSize:[18,18],iconAnchor:[9,9]});uMark=L.marker([uLat,uLng],{icon:i,zIndexOffset:1000}).addTo(map);}
+  else uMark.setLatLng([uLat,uLng]);
+}
+function hav(a,b,c,d){
+  const R=6371000,f1=a*Math.PI/180,f2=c*Math.PI/180,df=(c-a)*Math.PI/180,dl=(d-b)*Math.PI/180;
+  const x=Math.sin(df/2)**2+Math.cos(f1)*Math.cos(f2)*Math.sin(dl/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+function near(s){return uLat&&hav(uLat,uLng,s.lat,s.lng)<80;}
+function fmtD(m){return m<1000?`${Math.round(m)} m away`:`${(m/1000).toFixed(1)} km away`;}
+function updD(){
+  if(!uLat||!AT)return;
+  AT.stops.forEach((s,i)=>{
+    const e=document.getElementById(`sd${i}`);if(e){const d=hav(uLat,uLng,s.lat,s.lng);e.textContent=fmtD(d);}
+    const r=document.getElementById(`sr${i}`);if(r)r.classList.toggle('nearby',near(s));
+  });
+  updMk();
+}
+function chkProx(){
+  if(!AT)return;
+  AT.stops.forEach((s,i)=>{if(near(s)&&!nearDone.has(i)&&!visited.has(i)){nearDone.add(i);toast(`📍 You're near: ${s.name}`);openDet(i);}});
+}
+
+// ═══════════════════════════════════════════════
+// STOP LIST
+// ═══════════════════════════════════════════════
+function buildList(t){
+  const sc=document.getElementById('stopScr');sc.innerHTML='';
+  document.getElementById('panTtl').textContent=`${t.name} — ${t.stops.length} Stops`;
+  t.stops.forEach((s,i)=>{
+    const r=document.createElement('div');
+    r.className='sr';r.id=`sr${i}`;
+    r.innerHTML=`<div class="sn">${s.id}</div><div class="sri"><div class="srn">${s.name}</div><div class="srs" id="sd${i}">${uLat?fmtD(hav(uLat,uLng,s.lat,s.lng)):'Enable GPS for distance'}</div></div><div style="color:var(--mu);font-size:.7rem;flex-shrink:0;">🔊</div>`;
+    r.addEventListener('click',()=>openDet(i));
+    sc.appendChild(r);
+  });
+}
+function tgPanel(){
+  panCol=!panCol;
+  document.getElementById('sp').classList.toggle('col',panCol);
+  document.getElementById('panTog').style.transform=panCol?'rotate(180deg)':'';
+  const lb=document.getElementById('lb'),vc=document.querySelector('.vc');
+  if(panCol){lb.style.bottom='60px';vc.style.bottom='108px';}
+  else{lb.style.bottom='calc(44vh + 10px)';vc.style.bottom='calc(44vh + 58px)';}
+}
+
+// ═══════════════════════════════════════════════
+// DETAIL
+// ═══════════════════════════════════════════════
+function openDet(idx){
+  if(dIdx!==idx)stopAudio();
+  dIdx=idx;cIdx=idx;
+  const s=AT.stops[idx];
+  document.getElementById('dNum').textContent=`Stop ${s.id} of ${AT.stops.length} · ${AT.dayLabel}`;
+  document.getElementById('dTitle').textContent=s.name;
+  document.getElementById('dSub').textContent=s.subtitle;
+  const fe=document.getElementById('dFacts');
+  fe.innerHTML=s.facts.map(f=>`<div class="dfa">${f}</div>`).join('');
+  if(uLat)fe.innerHTML+=`<div class="dfa">📍 ${fmtD(hav(uLat,uLng,s.lat,s.lng))}</div>`;
+  sents=splitS(s.narration);
+  const ne=document.getElementById('dNarr');
+  ne.innerHTML=sents.map((x,i)=>`<span class="ns" id="ns${i}">${x} </span>`).join('');
+  document.getElementById('nProg').textContent=`${sents.length} sentences`;
+  buildWav(sents.length);
+  document.getElementById('dTips').innerHTML=`<div class="dtih">Wanderer's Tips</div>`+s.tips.map(t=>`<div class="dtit">${t}</div>`).join('');
+  const fd=document.getElementById('dFood');
+  if(s.food&&s.food.length){fd.style.display='block';fd.innerHTML=`<div class="dfh">🍽 Nearby Food & Drink</div>`+s.food.map(f=>`<div class="dfi"><div class="dfin">${f.name}</div><div class="dfid">${f.desc}</div><div class="dfip">${f.price}</div></div>`).join('');}
+  else fd.style.display='none';
+  const mb=document.getElementById('markBtn');mb.textContent=visited.has(idx)?'✓ Visited!':'✓ Mark Visited';mb.style.opacity=visited.has(idx)?'0.5':'1';
+  setUI('idle');sIdx=0;document.getElementById('apFill').style.width='0%';document.getElementById('apPr').textContent='';
+  if(map)map.setView([s.lat,s.lng],16,{animate:true,duration:.7});
+  document.getElementById('det').classList.add('open');
+  document.querySelectorAll('.sr').forEach((r,i)=>r.classList.toggle('active',i===idx));
+  updMk();
+}
+function closeDet(){
+  document.getElementById('det').classList.remove('open');
+  document.querySelectorAll('.sr').forEach(r=>r.classList.remove('active'));
+}
+function navStop(dir){const n=cIdx+dir;if(n>=0&&n<AT.stops.length)openDet(n);}
+function markV(){
+  if(cIdx===null)return;
+  visited.add(cIdx);
+  document.getElementById('markBtn').textContent='✓ Visited!';
+  document.getElementById('markBtn').style.opacity='0.5';
+  const r=document.getElementById(`sr${cIdx}`);if(r)r.classList.add('visited');
+  updateProg();updMk();
+  toast(`✓ ${AT.stops[cIdx].name} visited!`);
+  if(visited.size===AT.stops.length)setTimeout(()=>toast('🎉 Tour complete!'),1500);
+}
+function updateProg(){
+  const n=visited.size,t=AT?AT.stops.length:0;
+  document.getElementById('hProg').textContent=`${n} of ${t} stops visited`;
+  document.getElementById('vcN').textContent=n;
+}
+
+// ═══════════════════════════════════════════════
+// AUDIO ENGINE
+// ═══════════════════════════════════════════════
+function splitS(txt){
+  const r=txt.match(/[^.!?]+[.!?]+["']?/g)||[txt];
+  return r.map(s=>s.trim()).filter(s=>s.length>3);
+}
+function buildWav(n){
+  const el=document.getElementById('apWv');
+  const bars=Math.min(Math.max(n,10),40);
+  el.innerHTML='';
+  for(let i=0;i<bars;i++){const d=document.createElement('div');d.className='wav';d.id=`wv${i}`;el.appendChild(d);}
+}
+function hiSent(idx){
+  document.querySelectorAll('.ns').forEach((el,i)=>{
+    el.classList.remove('reading');
+    if(i<idx)el.classList.add('done');else el.classList.remove('done');
+  });
+  const el=document.getElementById(`ns${idx}`);
+  if(el){el.classList.add('reading');el.classList.remove('done');el.scrollIntoView({behavior:'smooth',block:'nearest'});}
+  const bars=document.querySelectorAll('.wav'),tot=sents.length;
+  bars.forEach((b,i)=>{const th=Math.round((idx/tot)*bars.length);b.classList.toggle('active',i<th);b.classList.toggle('reading',i===th);});
+  const pct=tot>1?Math.round((idx/(tot-1))*100):0;
+  document.getElementById('apFill').style.width=pct+'%';
+  document.getElementById('apPr').textContent=`${idx+1} / ${tot}`;
+  document.getElementById('nProg').textContent=`${idx+1} of ${tot}`;
+  if(AT&&dIdx!==null){
+    const s=AT.stops[dIdx];
+    document.getElementById('npName').textContent=s.name;
+    document.getElementById('npSt').textContent=`Sentence ${idx+1} of ${tot}`;
+  }
+  document.querySelectorAll('.sr').forEach((r,i)=>r.classList.toggle('pnow',i===dIdx&&aPlay));
+}
+function spkFrom(idx){
+  synth.cancel();sIdx=idx;aPlay=true;aPause=false;setUI('playing');spkNext();
+}
+function spkNext(){
+  if(!aPlay||sIdx>=sents.length){if(sIdx>=sents.length)onDone();return;}
+  hiSent(sIdx);
+  const u=new SpeechSynthesisUtterance(sents[sIdx]);
+  u.rate=aRate;u.pitch=1.02;u.lang='en-GB';
+  u.onend=()=>{if(!aPlay)return;sIdx++;spkNext();};
+  u.onerror=(e)=>{if(e.error==='interrupted'||e.error==='canceled')return;sIdx++;if(aPlay)spkNext();};
+  synth.speak(u);
+}
+function onDone(){
+  aPlay=false;aPause=false;setUI('done');
+  document.querySelectorAll('.ns').forEach(e=>e.classList.add('done'));
+  document.getElementById('apFill').style.width='100%';
+  document.getElementById('apPr').textContent='Complete ✓';
+  document.getElementById('np').classList.remove('vis');
+  document.querySelectorAll('.sr').forEach(r=>r.classList.remove('pnow'));
+  toast('🎧 Narration complete');updMk();
+}
+function togglePP(){
+  if(!aPlay&&!aPause){spkFrom(sIdx);}
+  else if(aPlay){synth.cancel();aPause=true;aPlay=false;setUI('paused');document.getElementById('npW').classList.add('paused');}
+  else if(aPause){aPause=false;spkFrom(sIdx);}
+}
+function stopAudio(){
+  synth.cancel();aPlay=false;aPause=false;sIdx=0;setUI('idle');
+  document.querySelectorAll('.ns').forEach(e=>{e.classList.remove('reading','done');});
+  document.querySelectorAll('.wav').forEach(e=>{e.classList.remove('active','reading');});
+  document.getElementById('apFill').style.width='0%';
+  document.getElementById('apPr').textContent='';
+  document.getElementById('np').classList.remove('vis');
+  document.getElementById('npW').classList.remove('paused');
+  document.querySelectorAll('.sr').forEach(r=>r.classList.remove('pnow'));
+  updMk();
+}
+function setSpd(r,btn){
+  aRate=r;
+  document.querySelectorAll('.spdbn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(aPlay){synth.cancel();spkFrom(sIdx);}
+}
+function setUI(st){
+  const btn=document.getElementById('apBtn'),sts=document.getElementById('apSt'),np=document.getElementById('np'),npp=document.getElementById('npPP');
+  if(st==='playing'){btn.classList.add('playing');sts.textContent='▶ Now playing…';np.classList.add('vis');npp.textContent='⏸';document.getElementById('npW').classList.remove('paused');}
+  else if(st==='paused'){btn.classList.remove('playing');sts.textContent='⏸ Paused — tap to resume';npp.textContent='▶';document.getElementById('npW').classList.add('paused');}
+  else if(st==='done'){btn.classList.remove('playing');sts.textContent='✓ Narration complete';}
+  else{btn.classList.remove('playing');sts.textContent='Tap ▶ to listen';}
+}
+// iOS Safari keep-alive
+setInterval(()=>{if(aPlay&&!synth.speaking&&!aPause)spkNext();},1000);
+
+// ═══════════════════════════════════════════════
+// FOOD GUIDE
+// ═══════════════════════════════════════════════
+function openFG(){document.getElementById('fg').classList.add('open');}
+function closeFG(){document.getElementById('fg').classList.remove('open');}
+function fgTab(i){
+  document.querySelectorAll('.fgtab').forEach((t,j)=>t.classList.toggle('active',i===j));
+  document.querySelectorAll('.fgsec').forEach((s,j)=>s.classList.toggle('active',i===j));
+}
+
+// ═══════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════
+let tTmr;
+function toast(msg){
+  const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(tTmr);tTmr=setTimeout(()=>el.classList.remove('show'),3500);
+}
+document.getElementById('det').addEventListener('click',function(e){if(e.target===this)closeDet();});
+document.getElementById('fg').addEventListener('click',function(e){if(e.target===this)closeFG();});
+</script>
+</body>
+</html>
